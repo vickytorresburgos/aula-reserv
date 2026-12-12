@@ -26,7 +26,7 @@ env:
 jobs:
   lint-and-unit:
     name: Lint, Static Analysis & Unit Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: Checkout repository
@@ -73,7 +73,7 @@ jobs:
 
   dependency-security:
     name: Dependency Vulnerability & Secret Scan
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Checkout repository
@@ -141,7 +141,7 @@ jobs:
   integration-tests:
     name: Backend Integration Tests (PostgreSQL 17.4 Testcontainers)
     needs: [lint-and-unit]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - name: Checkout repository
@@ -176,7 +176,7 @@ jobs:
   build-prod:
     name: Production Build (Angular PWA + Spring Boot JAR)
     needs: [lint-and-unit, integration-tests]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: Checkout repository
@@ -229,7 +229,7 @@ jobs:
   e2e-tests:
     name: E2E Tests (PostgreSQL 17.4 + Playwright Chromium + PWA)
     needs: [build-prod]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     services:
       postgres:
