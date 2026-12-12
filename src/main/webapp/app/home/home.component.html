@@ -1,0 +1,109 @@
+<section class="container py-4" aria-labelledby="home-heading">
+  <div class="row align-items-center g-4">
+    <div class="col-12 col-lg-8">
+      <h1 id="home-heading" class="display-5 fw-bold mb-2">AulaReserv</h1>
+      <p class="lead text-muted mb-4">
+        Sistema universitario de consulta de disponibilidad y gestión de reservas de aulas, laboratorios, salas de estudio y auditorios.
+      </p>
+
+      @if (account(); as accountRef) {
+        <div class="alert alert-success" role="status">
+          <span id="home-logged-message" jhiTranslate="home.logged.message" [translateValues]="{ username: accountRef.login }">
+            Está conectado como &quot;{{ accountRef.login }}&quot;.
+          </span>
+        </div>
+
+        <div class="row g-3 mt-1">
+          <div class="col-12 col-md-6" *jhiHasAnyAuthority="['ROLE_STUDENT', 'ROLE_TEACHER', 'ROLE_ADMIN']">
+            <div class="card h-100 shadow-sm">
+              <div class="card-body d-flex flex-column">
+                <h2 class="h5 card-title">Explorar espacios</h2>
+                <p class="card-text small text-muted">
+                  Filtrá por tipo, capacidad o ubicación, consultá franjas disponibles (08:00 a 21:00) y enviá tu solicitud.
+                </p>
+                <a class="btn btn-primary btn-sm mt-auto" routerLink="/spaces" data-cy="homeSpacesLink">Ir a Espacios</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-md-6" *jhiHasAnyAuthority="['ROLE_STUDENT', 'ROLE_TEACHER', 'ROLE_ADMIN']">
+            <div class="card h-100 shadow-sm">
+              <div class="card-body d-flex flex-column">
+                <h2 class="h5 card-title">Mis reservas</h2>
+                <p class="card-text small text-muted">
+                  Seguí el estado de tus solicitudes (Pendiente, Confirmada, Rechazada o Cancelada) y cancelá antes del inicio.
+                </p>
+                <a class="btn btn-outline-primary btn-sm mt-auto" routerLink="/reservations/my" data-cy="homeMyReservationsLink">
+                  Ver mis reservas
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-md-6" *jhiHasAnyAuthority="'ROLE_ADMIN'">
+            <div class="card h-100 shadow-sm border-dark">
+              <div class="card-body d-flex flex-column">
+                <h2 class="h5 card-title">Gestión de espacios</h2>
+                <p class="card-text small text-muted">Administrá altas, ediciones y estados operativos de los espacios universitarios.</p>
+                <a class="btn btn-dark btn-sm mt-auto" routerLink="/admin/spaces" data-cy="homeAdminSpacesLink">Administrar espacios</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-md-6" *jhiHasAnyAuthority="'ROLE_ADMIN'">
+            <div class="card h-100 shadow-sm border-dark">
+              <div class="card-body d-flex flex-column">
+                <h2 class="h5 card-title">Bandeja de reservas</h2>
+                <p class="card-text small text-muted">Aprobá, rechazá o cancelá solicitudes pendientes con control de concurrencia.</p>
+                <a class="btn btn-outline-dark btn-sm mt-auto" routerLink="/admin/reservations" data-cy="homeAdminReservationsLink">
+                  Gestionar reservas
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      } @else {
+        @if (isOffline() && hasOfflineCatalog()) {
+          <div class="card shadow-sm border-warning mb-3" data-cy="homeOfflineCatalogCard">
+            <div class="card-body">
+              <h2 class="h5 card-title">Catálogo de espacios (modo sin conexión)</h2>
+              <p class="card-text small text-muted mb-2">
+                Podés consultar los espacios descargados previamente. La disponibilidad horaria no se encuentra disponible sin conexión.
+              </p>
+              @if (offlineCatalogUpdatedAt(); as updatedAt) {
+                <p class="small text-muted mb-3" data-cy="homeOfflineLastUpdated">
+                  Última actualización del catálogo: <strong>{{ updatedAt }}</strong>
+                </p>
+              }
+              <a class="btn btn-warning btn-sm" routerLink="/spaces" data-cy="homeOfflineCatalogLink">Consultar catálogo offline</a>
+            </div>
+          </div>
+        }
+
+        <div class="alert alert-warning" role="region" aria-label="Acceso al sistema">
+          <span jhiTranslate="global.messages.info.authenticated.prefix">Si desea </span>
+          <a
+            class="alert-link"
+            (click)="login()"
+            role="button"
+            tabindex="0"
+            (keydown.enter)="login()"
+            jhiTranslate="global.messages.info.authenticated.link"
+            >iniciar sesión</a
+          ><span jhiTranslate="global.messages.info.authenticated.suffix"
+            >, puede intentar con las cuentas de prueba:<br />- Administrador (usuario=&quot;admin&quot; y contraseña=&quot;admin&quot;)<br />-
+            Docente (usuario=&quot;teacher&quot; y contraseña=&quot;user&quot;)<br />- Estudiante (usuario=&quot;student&quot; y
+            contraseña=&quot;user&quot;).</span
+          >
+        </div>
+
+        <div class="alert alert-light border">
+          <span jhiTranslate="global.messages.info.register.noaccount">¿Aún no tienes una cuenta?</span>&nbsp;
+          <a class="alert-link" routerLink="/account/register" jhiTranslate="global.messages.info.register.link" data-cy="homeRegisterLink"
+            >Crea una cuenta</a
+          >
+        </div>
+      }
+    </div>
+  </div>
+</section>

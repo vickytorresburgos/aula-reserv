@@ -1,0 +1,296 @@
+name: AulaReserv CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  JAVA_VERSION: '21'
+  NODE_VERSION: '22'
+  SPRING_OUTPUT_ANSI_ENABLED: NEVER
+
+jobs:
+  lint-and-unit:
+    name: Lint, Static Analysis & Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install frontend dependencies (reproducible)
+        run: npm ci
+
+      - name: Frontend lint (ESLint + Prettier)
+        run: npm run lint
+
+      - name: Backend static analysis (Checkstyle + Spotless)
+        run: ./mvnw -ntp checkstyle:check spotless:check -Dskip.installnodenpm -Dskip.npm --batch-mode
+
+      - name: Frontend unit tests with coverage (Jest)
+        run: npx ng test --coverage --log-heap-usage -w=2
+
+      - name: Backend unit tests with coverage (JUnit 5 + ArchUnit + JaCoCo)
+        run: ./mvnw -ntp test -Dskip.installnodenpm -Dskip.npm --batch-mode
+
+      - name: Publish unit test & coverage reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-and-coverage-reports
+          retention-days: 14
+          path: |
+            target/surefire-reports/
+            target/site/jacoco/
+            target/test-results/
+
+  dependency-security:
+    name: Dependency Vulnerability & Secret Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install frontend dependencies (reproducible)
+        run: npm ci
+
+      - name: Prepare security reports directory
+        run: mkdir -p target/security-reports
+
+      - name: Audit production npm dependencies (report all, fail on CRITICAL)
+        run: |
+          npm audit --omit=dev --json > target/security-reports/npm-audit-prod.json || true
+          npm audit --omit=dev --audit-level=critical
+
+      - name: Generate Trivy full vulnerability & secret JSON report (Maven + npm)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: '.'
+          scanners: 'vuln,secret'
+          severity: 'CRITICAL,HIGH,MEDIUM'
+          skip-dirs: 'target,node_modules'
+          format: json
+          output: target/security-reports/trivy-fs-report.json
+          exit-code: '0'
+
+      - name: Enforce Trivy CRITICAL vulnerability & secret gate (fail on fixable CRITICAL or any secret)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: '.'
+          scanners: 'vuln,secret'
+          severity: 'CRITICAL'
+          ignore-unfixed: true
+          skip-dirs: 'target,node_modules'
+          format: table
+          exit-code: '1'
+
+      - name: Enforce Trivy secret detection gate (all severities)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: '.'
+          scanners: 'secret'
+          skip-dirs: 'target,node_modules'
+          format: table
+          exit-code: '1'
+
+      - name: Publish dependency security reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-security-reports
+          retention-days: 14
+          path: target/security-reports/
+
+  integration-tests:
+    name: Backend Integration Tests (PostgreSQL 17.4 Testcontainers)
+    needs: [lint-and-unit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Run integration tests & JaCoCo IT report
+        run: >-
+          ./mvnw -ntp test-compile
+          jacoco:prepare-agent-integration
+          failsafe:integration-test
+          failsafe:verify
+          jacoco:report-integration
+          -Dskip.installnodenpm -Dskip.npm --batch-mode
+
+      - name: Publish integration test & coverage reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-test-and-coverage-reports
+          retention-days: 14
+          path: |
+            target/failsafe-reports/
+            target/site/jacoco-it/
+
+  build-prod:
+    name: Production Build (Angular PWA + Spring Boot JAR)
+    needs: [lint-and-unit, integration-tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install frontend dependencies (reproducible)
+        run: npm ci
+
+      - name: Build production Angular PWA bundle
+        run: |
+          npm run webapp:prod
+          test -f target/classes/static/ngsw-worker.js
+          test -f target/classes/static/ngsw.json
+          test -f target/classes/static/manifest.webmanifest
+
+      - name: Package production Spring Boot JAR (with Modernizer check)
+        run: >-
+          ./mvnw -ntp package -Pprod
+          -DskipTests
+          -Dskip.installnodenpm -Dskip.npm
+          --batch-mode
+
+      - name: Verify PWA artifacts packaged inside JAR
+        run: |
+          JAR_FILE="target/aula-reserv-0.0.1-SNAPSHOT.jar"
+          test -f "${JAR_FILE}"
+          jar tf "${JAR_FILE}" | grep -q "BOOT-INF/classes/static/ngsw-worker.js"
+          jar tf "${JAR_FILE}" | grep -q "BOOT-INF/classes/static/manifest.webmanifest"
+
+      - name: Upload immutable production JAR for E2E stage
+        uses: actions/upload-artifact@v4
+        with:
+          name: aulareserv-prod-jar
+          retention-days: 1
+          path: target/aula-reserv-0.0.1-SNAPSHOT.jar
+
+  e2e-tests:
+    name: E2E Tests (PostgreSQL 17.4 + Playwright Chromium + PWA)
+    needs: [build-prod]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17.4
+        env:
+          POSTGRES_DB: aulaReserv_e2e
+          POSTGRES_USER: ${{ secrets.E2E_POSTGRES_USER || 'aulareserv_e2e' }}
+          POSTGRES_PASSWORD: ${{ secrets.E2E_POSTGRES_PASSWORD || 'ci_ephemeral_e2e_pw' }}
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd="pg_isready -U ${{ secrets.E2E_POSTGRES_USER || 'aulareserv_e2e' }} -d aulaReserv_e2e"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install frontend & Playwright dependencies (reproducible)
+        run: npm ci
+
+      - name: Download immutable production JAR
+        uses: actions/download-artifact@v4
+        with:
+          name: aulareserv-prod-jar
+          path: target
+
+      - name: Install Playwright Chromium & system dependencies
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E suite (E2E-01 to E2E-10)
+        env:
+          CI: 'true'
+          E2E_JAR_PATH: target/aula-reserv-0.0.1-SNAPSHOT.jar
+          E2E_SERVER_PORT: '8081'
+          E2E_POSTGRES_PORT: '5434'
+          E2E_POSTGRES_DB: aulaReserv_e2e
+          E2E_POSTGRES_USER: ${{ secrets.E2E_POSTGRES_USER || 'aulareserv_e2e' }}
+          E2E_POSTGRES_PASSWORD: ${{ secrets.E2E_POSTGRES_PASSWORD || 'ci_ephemeral_e2e_pw' }}
+          JHIPSTER_SECURITY_AUTHENTICATION_JWT_BASE64_SECRET: ${{ secrets.E2E_JWT_SECRET }}
+        run: npm run e2e
+
+      - name: Publish Playwright HTML report, traces & screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-reports
+          retention-days: 14
+          path: |
+            target/playwright-report/
+            target/playwright-results/

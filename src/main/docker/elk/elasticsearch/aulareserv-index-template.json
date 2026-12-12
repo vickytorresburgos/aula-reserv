@@ -1,0 +1,36 @@
+{
+  "index_patterns": ["aulareserv-logs-*"],
+  "priority": 200,
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0
+    },
+    "mappings": {
+      "properties": {
+        "@timestamp": { "type": "date" },
+        "timestamp": { "type": "date" },
+        "level": { "type": "keyword" },
+        "application": { "type": "keyword" },
+        "event": { "type": "keyword" },
+        "reservationId": { "type": "long" },
+        "spaceId": { "type": "long" },
+        "correlationId": { "type": "keyword" },
+        "userLogin": { "type": "keyword" },
+        "reviewedBy": { "type": "keyword" },
+        "cancelledBy": { "type": "keyword" },
+        "adminAction": { "type": "boolean" },
+        "errorKey": { "type": "keyword" },
+        "reason": { "type": "keyword" },
+        "httpMethod": { "type": "keyword" },
+        "path": { "type": "keyword" },
+        "httpStatus": { "type": "integer" },
+        "status": { "type": "keyword" },
+        "logger": { "type": "keyword" },
+        "thread": { "type": "keyword" },
+        "message": { "type": "text" },
+        "stack_trace": { "type": "text" }
+      }
+    }
+  }
+}

@@ -1,0 +1,264 @@
+<section class="container-fluid py-3" aria-labelledby="admin-spaces-heading">
+  <h1 id="admin-spaces-heading" class="h3 mb-1" data-cy="adminSpacesHeading">Gestión de espacios</h1>
+  <p class="text-muted mb-3">Alta, edición y control operativo del catálogo universitario.</p>
+
+  @if (successMessage()) {
+    <div class="alert alert-success" role="alert" aria-live="polite" data-cy="adminSpacesSuccessAlert">
+      {{ successMessage() }}
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="alert alert-danger" role="alert" aria-live="polite" data-cy="adminSpacesErrorAlert">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  <div class="row g-4">
+    <!-- Formulario alta / edición -->
+    <div class="col-12 col-lg-4">
+      <div class="card shadow-sm">
+        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+          <h2 class="h6 mb-0">{{ editingId() ? 'Editar espacio' : 'Nuevo espacio' }}</h2>
+          @if (editingId()) {
+            <button type="button" class="btn btn-sm btn-outline-light" (click)="resetForm()" data-cy="cancelEditSpaceBtn">Nuevo</button>
+          }
+        </div>
+        <div class="card-body">
+          <form [formGroup]="spaceForm" (ngSubmit)="saveSpace()" novalidate data-cy="adminSpaceForm">
+            <div class="mb-2">
+              <label for="spaceCode" class="form-label mb-1">Código único</label>
+              <input
+                id="spaceCode"
+                type="text"
+                class="form-control"
+                formControlName="code"
+                placeholder="Ej. AULA-101"
+                data-cy="spaceCodeInput"
+              />
+              @let codeCtrl = spaceForm.get('code')!;
+              @if (codeCtrl.invalid && (codeCtrl.dirty || codeCtrl.touched)) {
+                <div class="text-danger small" role="alert">El código es obligatorio (máx. 50 caracteres).</div>
+              }
+            </div>
+
+            <div class="mb-2">
+              <label for="spaceName" class="form-label mb-1">Nombre</label>
+              <input
+                id="spaceName"
+                type="text"
+                class="form-control"
+                formControlName="name"
+                placeholder="Ej. Aula Magna"
+                data-cy="spaceNameInput"
+              />
+              @let nameCtrl = spaceForm.get('name')!;
+              @if (nameCtrl.invalid && (nameCtrl.dirty || nameCtrl.touched)) {
+                <div class="text-danger small" role="alert">El nombre es obligatorio.</div>
+              }
+            </div>
+
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label for="spaceType" class="form-label mb-1">Tipo</label>
+                <select id="spaceType" class="form-select" formControlName="type" data-cy="spaceTypeInput">
+                  @for (opt of spaceTypes; track opt.value) {
+                    <option [value]="opt.value">{{ opt.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="col-6">
+                <label for="spaceCapacity" class="form-label mb-1">Capacidad</label>
+                <input
+                  id="spaceCapacity"
+                  type="number"
+                  min="1"
+                  class="form-control"
+                  formControlName="capacity"
+                  data-cy="spaceCapacityInput"
+                />
+                @let capCtrl = spaceForm.get('capacity')!;
+                @if (capCtrl.invalid && (capCtrl.dirty || capCtrl.touched)) {
+                  <div class="text-danger small" role="alert" data-cy="spaceCapacityError">Debe ser al menos 1.</div>
+                }
+              </div>
+            </div>
+
+            <div class="mb-2">
+              <label for="spaceLocation" class="form-label mb-1">Ubicación</label>
+              <input
+                id="spaceLocation"
+                type="text"
+                class="form-control"
+                formControlName="location"
+                placeholder="Edificio / Piso"
+                data-cy="spaceLocationInput"
+              />
+              @let locCtrl = spaceForm.get('location')!;
+              @if (locCtrl.invalid && (locCtrl.dirty || locCtrl.touched)) {
+                <div class="text-danger small" role="alert">La ubicación es obligatoria.</div>
+              }
+            </div>
+
+            <div class="mb-2">
+              <label for="spaceStatus" class="form-label mb-1">Estado operativo</label>
+              <select id="spaceStatus" class="form-select" formControlName="status" data-cy="spaceStatusInput">
+                @for (opt of spaceStatuses; track opt.value) {
+                  <option [value]="opt.value">{{ opt.label }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="mb-2">
+              <label for="spaceDescription" class="form-label mb-1">Descripción (opcional)</label>
+              <textarea
+                id="spaceDescription"
+                rows="2"
+                class="form-control"
+                formControlName="description"
+                data-cy="spaceDescriptionInput"
+              ></textarea>
+            </div>
+
+            <div class="form-check mb-2">
+              <input
+                id="spaceProfessorOnly"
+                type="checkbox"
+                class="form-check-input"
+                formControlName="professorOnly"
+                data-cy="spaceTeacherOnlyInput"
+              />
+              <label for="spaceProfessorOnly" class="form-check-label">Restringido a docentes y administradores</label>
+            </div>
+
+            <button
+              type="submit"
+              class="btn btn-primary w-100 mt-2"
+              [disabled]="spaceForm.invalid || saving() || isOffline()"
+              data-cy="saveSpaceBtn"
+            >
+              {{
+                isOffline()
+                  ? 'Sin conexión (edición deshabilitada)'
+                  : saving()
+                    ? 'Guardando...'
+                    : editingId()
+                      ? 'Actualizar espacio'
+                      : 'Crear espacio'
+              }}
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Listado administrativo -->
+    <div class="col-12 col-lg-8">
+      @if (loading()) {
+        <div class="text-center py-4 text-muted" role="status">Cargando espacios...</div>
+      } @else if (spaces().length === 0) {
+        <div class="alert alert-info" role="status" data-cy="adminSpacesEmptyAlert">Aún no hay espacios cargados en el sistema.</div>
+      } @else {
+        <div class="d-flex flex-column gap-3" data-cy="adminSpacesList">
+          @for (space of spaces(); track space.id) {
+            @let st = statusMeta(space.status);
+            <article class="card shadow-sm" [attr.data-cy]="'adminSpaceRow-' + space.code">
+              <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                  <div>
+                    <span class="badge bg-dark me-1">{{ space.code }}</span>
+                    <span class="badge bg-info text-dark me-1">{{ typeLabel(space.type) }}</span>
+                    <span class="badge me-1" [class]="st.badgeClass" [attr.data-cy]="'adminSpaceStatus-' + space.code">
+                      {{ st.label }}
+                    </span>
+                    @if (space.professorOnly) {
+                      <span class="badge bg-warning text-dark">Solo docentes</span>
+                    }
+                  </div>
+                  <div class="d-flex flex-wrap gap-1">
+                    <button
+                      type="button"
+                      class="btn btn-outline-primary btn-sm"
+                      [disabled]="isOffline()"
+                      (click)="startEdit(space)"
+                      [attr.data-cy]="'editSpaceBtn-' + space.code"
+                    >
+                      <fa-icon icon="pencil-alt"></fa-icon>
+                      <span class="ms-1">Editar</span>
+                    </button>
+                    @if (space.status !== 'AVAILABLE') {
+                      <button
+                        type="button"
+                        class="btn btn-outline-success btn-sm"
+                        [disabled]="isOffline()"
+                        (click)="changeStatus(space, 'AVAILABLE')"
+                        [attr.data-cy]="'setAvailableBtn-' + space.code"
+                      >
+                        Habilitar
+                      </button>
+                    }
+                    @if (space.status !== 'MAINTENANCE') {
+                      <button
+                        type="button"
+                        class="btn btn-outline-warning btn-sm"
+                        [disabled]="isOffline()"
+                        (click)="changeStatus(space, 'MAINTENANCE')"
+                        [attr.data-cy]="'setMaintenanceBtn-' + space.code"
+                      >
+                        Mantenimiento
+                      </button>
+                    }
+                    @if (space.status !== 'INACTIVE') {
+                      <button
+                        type="button"
+                        class="btn btn-outline-secondary btn-sm"
+                        [disabled]="isOffline()"
+                        (click)="changeStatus(space, 'INACTIVE')"
+                        [attr.data-cy]="'setInactiveBtn-' + space.code"
+                      >
+                        Inactivar
+                      </button>
+                    }
+                    @if (space.id) {
+                      <button
+                        type="button"
+                        class="btn btn-outline-danger btn-sm"
+                        [disabled]="isOffline()"
+                        (click)="requestDelete(space.id)"
+                        [attr.data-cy]="'deleteSpaceBtn-' + space.code"
+                      >
+                        <fa-icon icon="trash-alt"></fa-icon>
+                      </button>
+                    }
+                  </div>
+                </div>
+
+                <h2 class="h5 mb-1">{{ space.name }}</h2>
+                <p class="small text-muted mb-0">
+                  <strong>Ubicación:</strong> {{ space.location }} · <strong>Capacidad:</strong> {{ space.capacity }} personas
+                </p>
+
+                @if (confirmDeleteId() === space.id) {
+                  <div class="border rounded p-2 mt-2 bg-light" role="region" aria-label="Confirmar eliminación de espacio">
+                    <p class="small mb-2">¿Confirmás eliminar físicamente el espacio {{ space.code }}?</p>
+                    <div class="d-flex gap-2">
+                      <button
+                        type="button"
+                        class="btn btn-danger btn-sm"
+                        (click)="confirmDelete(space)"
+                        [attr.data-cy]="'confirmDeleteSpaceBtn-' + space.code"
+                      >
+                        Eliminar
+                      </button>
+                      <button type="button" class="btn btn-outline-secondary btn-sm" (click)="dismissDelete()">Cancelar</button>
+                    </div>
+                  </div>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</section>

@@ -1,0 +1,310 @@
+<section class="container-fluid py-3" aria-labelledby="spaces-heading">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h1 id="spaces-heading" class="h3 mb-1" data-cy="spacesHeading">Espacios universitarios</h1>
+      <p class="text-muted mb-0">Consultá disponibilidad en bloques de 1 hora (08:00 a 21:00) y enviá tu solicitud de reserva.</p>
+      @if (catalogLastUpdatedLabel(); as updatedAt) {
+        <p class="small text-muted mb-0 mt-1" data-cy="catalogLastUpdated">
+          Última actualización del catálogo: <strong>{{ updatedAt }}</strong>
+          @if (usingOfflineCatalog() || isOffline()) {
+            <span class="badge bg-warning text-dark ms-1">Copia offline</span>
+          }
+        </p>
+      }
+    </div>
+    @if (!isOffline()) {
+      <a class="btn btn-outline-primary btn-sm" routerLink="/reservations/my" data-cy="goToMyReservationsBtn">
+        <fa-icon icon="calendar-alt"></fa-icon>
+        <span class="ms-1">Ver mis reservas</span>
+      </a>
+    }
+  </div>
+
+  @if (isOffline() || usingOfflineCatalog()) {
+    <div class="alert alert-warning small" role="alert" aria-live="polite" data-cy="offlineCatalogNotice">
+      <strong>Catálogo en modo sin conexión:</strong> estás viendo la última copia descargada del catálogo de espacios. Esta información
+      <strong>no representa disponibilidad actual</strong> y las solicitudes de reserva están deshabilitadas hasta recuperar la conexión.
+    </div>
+  }
+
+  <!-- Filtros responsivos -->
+  <form
+    [formGroup]="filterForm"
+    (ngSubmit)="loadSpaces()"
+    class="card card-body bg-light border-0 shadow-sm mb-4"
+    aria-label="Filtros de búsqueda de espacios"
+    data-cy="spaceFilterForm"
+  >
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-sm-6 col-lg-3">
+        <label for="spaceSearch" class="form-label mb-1">Buscar por nombre o código</label>
+        <input
+          id="spaceSearch"
+          type="text"
+          class="form-control"
+          formControlName="search"
+          placeholder="Ej. AULA-101, Lab"
+          data-cy="spaceFilterSearch"
+        />
+      </div>
+      <div class="col-12 col-sm-6 col-lg-3">
+        <label for="spaceTypeFilter" class="form-label mb-1">Tipo de espacio</label>
+        <select id="spaceTypeFilter" class="form-select" formControlName="type" data-cy="spaceFilterType">
+          <option value="">Todos los tipos</option>
+          @for (opt of spaceTypes; track opt.value) {
+            <option [value]="opt.value">{{ opt.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-lg-2">
+        <label for="spaceMinCapacity" class="form-label mb-1">Capacidad mín.</label>
+        <input
+          id="spaceMinCapacity"
+          type="number"
+          min="1"
+          class="form-control"
+          formControlName="minCapacity"
+          placeholder="Ej. 20"
+          data-cy="spaceFilterCapacity"
+        />
+      </div>
+      <div class="col-6 col-lg-2">
+        <label for="spaceLocationFilter" class="form-label mb-1">Ubicación</label>
+        <input
+          id="spaceLocationFilter"
+          type="text"
+          class="form-control"
+          formControlName="location"
+          placeholder="Edificio / Piso"
+          data-cy="spaceFilterLocation"
+        />
+      </div>
+      <div class="col-12 col-lg-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1" [disabled]="loadingSpaces()" data-cy="spaceFilterSubmit">
+          <fa-icon icon="search"></fa-icon>
+          <span class="ms-1">Filtrar</span>
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          (click)="clearFilters()"
+          aria-label="Limpiar filtros"
+          data-cy="spaceFilterClear"
+        >
+          <fa-icon icon="times"></fa-icon>
+        </button>
+      </div>
+    </div>
+  </form>
+
+  @if (spacesError()) {
+    <div class="alert alert-danger" role="alert" aria-live="polite" data-cy="spacesErrorAlert">
+      {{ spacesError() }}
+    </div>
+  }
+
+  <div class="row g-4">
+    <!-- Catálogo de espacios -->
+    <div [class]="selectedSpace() ? 'col-12 col-lg-7' : 'col-12'">
+      @if (loadingSpaces()) {
+        <div class="text-center py-4 text-muted" role="status" aria-live="polite">Cargando espacios...</div>
+      } @else if (spaces().length === 0) {
+        <div class="alert alert-info" role="status" data-cy="spacesEmptyAlert">
+          No se encontraron espacios disponibles con los filtros seleccionados.
+        </div>
+      } @else {
+        <div class="row g-3" data-cy="spacesList">
+          @for (space of spaces(); track space.id) {
+            <div [class]="selectedSpace() ? 'col-12 col-md-6' : 'col-12 col-md-6 col-xl-4'">
+              <article
+                class="card h-100 shadow-sm"
+                [class.border-primary]="selectedSpace()?.id === space.id"
+                [attr.data-cy]="'spaceCard-' + space.code"
+              >
+                <div class="card-body d-flex flex-column">
+                  <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <div>
+                      <span class="badge bg-dark me-1">{{ space.code }}</span>
+                      <span class="badge bg-info text-dark">{{ typeLabel(space.type) }}</span>
+                    </div>
+                    @if (space.professorOnly) {
+                      <span class="badge bg-warning text-dark" data-cy="teacherOnlyBadge">Solo docentes</span>
+                    }
+                  </div>
+                  <h2 class="h5 card-title mb-1">{{ space.name }}</h2>
+                  <p class="small text-muted mb-2">
+                    <strong>Ubicación:</strong> {{ space.location }} · <strong>Capacidad:</strong> {{ space.capacity }} personas
+                  </p>
+                  @if (space.description) {
+                    <p class="card-text small mb-3">{{ space.description }}</p>
+                  }
+                  <div class="mt-auto">
+                    <button
+                      type="button"
+                      class="btn btn-sm w-100"
+                      [class.btn-primary]="selectedSpace()?.id !== space.id"
+                      [class.btn-outline-primary]="selectedSpace()?.id === space.id"
+                      (click)="selectSpace(space)"
+                      [attr.data-cy]="'selectSpaceBtn-' + space.code"
+                    >
+                      <fa-icon icon="calendar-alt"></fa-icon>
+                      <span class="ms-1">{{ isOffline() ? 'Ver detalle (sin conexión)' : 'Ver disponibilidad y solicitar' }}</span>
+                    </button>
+                  </div>
+                </div>
+              </article>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Panel de disponibilidad y solicitud de reserva -->
+    @if (selectedSpace(); as currentSpace) {
+      <div class="col-12 col-lg-5">
+        <aside class="card shadow-sm border-primary" aria-labelledby="reservation-panel-heading" data-cy="reservationPanel">
+          <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <h2 id="reservation-panel-heading" class="h6 mb-0">Solicitar reserva: {{ currentSpace.code }} — {{ currentSpace.name }}</h2>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-light"
+              (click)="closeSelection()"
+              aria-label="Cerrar panel de reserva"
+              data-cy="closeReservationPanelBtn"
+            >
+              <fa-icon icon="times"></fa-icon>
+            </button>
+          </div>
+          <div class="card-body">
+            @if (currentSpace.professorOnly && isStudentOnly()) {
+              <div class="alert alert-warning small" role="alert" data-cy="teacherOnlyWarning">
+                Este espacio está restringido a docentes y administradores. Las solicitudes de estudiantes serán rechazadas por
+                autorización.
+              </div>
+            }
+
+            @if (reservationSuccess()) {
+              <div class="alert alert-success" role="alert" aria-live="polite" data-cy="reservationSuccessAlert">
+                {{ reservationSuccess() }}
+              </div>
+            }
+
+            @if (reservationError()) {
+              <div class="alert alert-danger" role="alert" aria-live="polite" data-cy="reservationErrorAlert">
+                {{ reservationError() }}
+              </div>
+            }
+
+            <form [formGroup]="reservationForm" (ngSubmit)="submitReservation()" novalidate data-cy="createReservationForm">
+              <div class="mb-3">
+                <label for="reservationDate" class="form-label">Fecha</label>
+                <input
+                  id="reservationDate"
+                  type="date"
+                  class="form-control"
+                  formControlName="date"
+                  (change)="loadAvailability()"
+                  data-cy="reservationDate"
+                />
+              </div>
+
+              <!-- Mapa de bloques horarios (08:00 a 21:00) -->
+              <div class="mb-3">
+                <span class="form-label d-block mb-1">Disponibilidad confirmada (08:00 a 21:00)</span>
+                @if (isOffline()) {
+                  <div class="alert alert-warning py-2 px-3 small mb-0" role="alert" data-cy="offlineAvailabilityWarning">
+                    Sin conexión: la disponibilidad en tiempo real no puede consultarse y
+                    <strong>no se muestra disponibilidad desactualizada como vigente</strong>.
+                  </div>
+                } @else if (loadingAvailability()) {
+                  <div class="small text-muted" role="status">Consultando horarios...</div>
+                } @else {
+                  <div class="d-flex flex-wrap gap-1" data-cy="availabilitySlots">
+                    @for (slot of hourlySlots(); track slot.hour) {
+                      <span
+                        class="badge"
+                        [class.bg-danger]="slot.occupied"
+                        [class.bg-success]="!slot.occupied"
+                        [attr.data-cy]="'slot-' + slot.hour"
+                      >
+                        {{ slot.label }}: {{ slot.occupied ? 'Ocupado' : 'Libre' }}
+                      </span>
+                    }
+                  </div>
+                }
+              </div>
+
+              <div class="row g-2 mb-3">
+                <div class="col-6">
+                  <label for="reservationStartHour" class="form-label">Hora inicio</label>
+                  <select id="reservationStartHour" class="form-select" formControlName="startHour" data-cy="reservationStartHour">
+                    @for (h of startHours; track h) {
+                      <option [ngValue]="h">{{ h < 10 ? '0' + h : h }}:00</option>
+                    }
+                  </select>
+                </div>
+                <div class="col-6">
+                  <label for="reservationEndHour" class="form-label">Hora fin</label>
+                  <select id="reservationEndHour" class="form-select" formControlName="endHour" data-cy="reservationEndHour">
+                    @for (h of endHours; track h) {
+                      <option [ngValue]="h">{{ h < 10 ? '0' + h : h }}:00</option>
+                    }
+                  </select>
+                </div>
+              </div>
+
+              @if (reservationForm.errors?.invalidTimeOrder && (reservationForm.dirty || reservationForm.touched)) {
+                <div class="text-danger small mb-2" role="alert" data-cy="invalidTimeOrderError">
+                  La hora de inicio debe ser anterior a la hora de finalización.
+                </div>
+              }
+
+              <div class="mb-3">
+                <label for="reservationPurpose" class="form-label">Motivo de la reserva</label>
+                <textarea
+                  id="reservationPurpose"
+                  rows="3"
+                  class="form-control"
+                  formControlName="purpose"
+                  placeholder="Describa la actividad académica o de estudio (mín. 5 caracteres)"
+                  data-cy="reservationPurpose"
+                ></textarea>
+                @let purposeCtrl = reservationForm.get('purpose')!;
+                @if (purposeCtrl.invalid && (purposeCtrl.dirty || purposeCtrl.touched)) {
+                  <div class="text-danger small mt-1" role="alert" data-cy="purposeValidationError">
+                    @if (purposeCtrl.errors?.required) {
+                      El motivo es obligatorio.
+                    } @else if (purposeCtrl.errors?.minlength) {
+                      El motivo debe tener al menos 5 caracteres.
+                    } @else if (purposeCtrl.errors?.maxlength) {
+                      El motivo no puede superar los 250 caracteres.
+                    }
+                  </div>
+                }
+              </div>
+
+              <p class="small text-muted mb-3">
+                Toda solicitud se crea inicialmente en estado <strong>Pendiente</strong> para validación administrativa.
+              </p>
+
+              <button
+                type="submit"
+                class="btn btn-primary w-100"
+                [disabled]="reservationForm.invalid || submittingReservation() || isOffline()"
+                data-cy="submitReservationBtn"
+              >
+                @if (isOffline()) {
+                  Sin conexión (reserva deshabilitada)
+                } @else if (submittingReservation()) {
+                  Enviando solicitud...
+                } @else {
+                  Solicitar reserva
+                }
+              </button>
+            </form>
+          </div>
+        </aside>
+      </div>
+    }
+  </div>
+</section>

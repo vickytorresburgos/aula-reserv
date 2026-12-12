@@ -1,0 +1,30 @@
+<jhi-page-ribbon />
+
+<div>
+  <router-outlet name="navbar" />
+</div>
+
+<div class="container-fluid pt-2" data-cy="connectionStatusBar">
+  <div class="d-flex justify-content-end mb-1">
+    @if (isOnline()) {
+      <span class="badge bg-success-subtle text-success border border-success-subtle" data-cy="connectionStatusBadge"> En línea </span>
+    } @else {
+      <span class="badge bg-warning text-dark border border-warning" data-cy="connectionStatusBadge"> Sin conexión </span>
+    }
+  </div>
+
+  @if (isOffline()) {
+    <div class="alert alert-warning py-2 px-3 mb-2 small" role="status" aria-live="polite" data-cy="offlineBanner">
+      <strong>Sin conexión a internet.</strong> Podés consultar el catálogo de espacios previamente descargado, pero la disponibilidad en
+      tiempo real no puede verificarse y las operaciones de creación, aprobación y cancelación están deshabilitadas.
+    </div>
+  }
+</div>
+
+<div class="container-fluid">
+  <div class="card jh-card">
+    <router-outlet />
+  </div>
+
+  <jhi-footer />
+</div>
