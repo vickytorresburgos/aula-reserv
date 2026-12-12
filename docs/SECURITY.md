@@ -137,7 +137,7 @@ Definidos en `.github/workflows/ci.yml` con principio de mínimo privilegio (`pe
 
 - **SCA y Secret Scanning (`dependency-security`)**:
   - `npm audit --omit=dev --audit-level=critical` (reporte JSON completo de dependencias productivas en `target/security-reports/npm-audit-prod.json`, fallando en `CRITICAL`; los avisos `HIGH` de Angular `19.2.9` fijados por JHipster 8.11.0 que requieren migración mayor a Angular 21 quedan trazados en el reporte).
-  - **Trivy** (`aquasecurity/trivy-action@0.28.0`) en modo `fs` generando reporte JSON completo (`CRITICAL,HIGH,MEDIUM` sobre `pom.xml`, `package-lock.json` y código fuente) y aplicando gates bloqueantes (`exit-code: '1'`, sin `continue-on-error`) ante vulnerabilidades `CRITICAL` con parche disponible y ante cualquier secreto detectado en todas las severidades.
+  - **Trivy** (`aquasecurity/trivy-action@v0.36.0`) en modo `fs` generando reporte JSON completo (`CRITICAL,HIGH,MEDIUM` sobre `pom.xml`, `package-lock.json` y código fuente) y aplicando gates bloqueantes (`exit-code: '1'`, sin `continue-on-error`) ante vulnerabilidades `CRITICAL` con parche disponible y ante cualquier secreto detectado en todas las severidades.
 - **Análisis estático (`lint-and-unit` y `build-prod`)**:
   - ESLint + Prettier (`npm run lint`), Checkstyle (`0` violaciones), Spotless (`spotless:check`), ArchUnit (`TechnicalStructureTest`) y `modernizer-maven-plugin`.
 - **Tests de seguridad automatizados (`integration-tests` y `e2e-tests`)**:
