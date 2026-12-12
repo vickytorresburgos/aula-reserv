@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Unified approval engine: all new requests start as PENDING and may compete for the same slot
+        until an administrator approves one. Physical exclusivity in PostgreSQL is enforced over
+        CONFIRMED reservations, paired with a row-level pessimistic write lock on Space during approval.
+    -->
+    <changeSet id="20261209000300-1" author="aulareserv" dbms="postgresql">
+        <sql>
+            ALTER TABLE reservation DROP CONSTRAINT IF EXISTS ex_reservation_no_overlap;
+            ALTER TABLE reservation
+                ADD CONSTRAINT ex_reservation_no_overlap
+                EXCLUDE USING gist (
+                    space_id WITH =,
+                    tstzrange(start_time, end_time, '[)') WITH &amp;&amp;
+                )
+                WHERE (status = 'CONFIRMED');
+        </sql>
+    </changeSet>
+</databaseChangeLog>

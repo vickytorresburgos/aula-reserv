@@ -1,0 +1,140 @@
+# ===================================================================
+# AulaReserv — Independent ELK Stack 8.17.3 (Elasticsearch + Logstash + Kibana + Filebeat)
+# ===================================================================
+# Designed to run independently on demand (NOT required for daily development).
+# Tuned for notebook memory budgets (~1.4 GB total) and bound strictly to 127.0.0.1.
+#
+# Usage:
+#   ELASTIC_PASSWORD=... KIBANA_SYSTEM_PASSWORD=... docker compose -f src/main/docker/elk.yml up -d
+# ===================================================================
+
+name: aulareserv-elk
+
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.3
+    environment:
+      - node.name=aulareserv-es
+      - cluster.name=aulareserv-elk
+      - discovery.type=single-node
+      - xpack.security.enabled=true
+      - xpack.security.http.ssl.enabled=false
+      - xpack.security.transport.ssl.enabled=false
+      - xpack.ml.enabled=false
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:?ELASTIC_PASSWORD must be set in environment or .env}
+      - ES_JAVA_OPTS=-Xms384m -Xmx512m
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    ports:
+      - 127.0.0.1:${ELASTICSEARCH_PORT:-9200}:9200
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -s -f -u "elastic:$${ELASTIC_PASSWORD}" http://127.0.0.1:9200/_cluster/health | grep -qE "green|yellow"']
+      interval: 10s
+      timeout: 5s
+      retries: 35
+      start_period: 60s
+
+  elk-es-init:
+    image: curlimages/curl:8.11.1
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    environment:
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:?ELASTIC_PASSWORD must be set in environment or .env}
+      - KIBANA_SYSTEM_PASSWORD=${KIBANA_SYSTEM_PASSWORD:?KIBANA_SYSTEM_PASSWORD must be set in environment or .env}
+    volumes:
+      - ./elk/elasticsearch/aulareserv-index-template.json:/config/aulareserv-index-template.json:ro
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        echo "[elk-es-init] Setting kibana_system password..."
+        curl -s -f -X POST -u "elastic:$${ELASTIC_PASSWORD}" \
+          -H "Content-Type: application/json" \
+          -d "{\"password\":\"$${KIBANA_SYSTEM_PASSWORD}\"}" \
+          http://elasticsearch:9200/_security/user/kibana_system/_password > /dev/null
+        echo "[elk-es-init] Installing aulareserv-logs index template..."
+        curl -s -f -X PUT -u "elastic:$${ELASTIC_PASSWORD}" \
+          -H "Content-Type: application/json" \
+          --data-binary @/config/aulareserv-index-template.json \
+          http://elasticsearch:9200/_index_template/aulareserv-logs > /dev/null
+        echo "[elk-es-init] Done."
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.17.3
+    depends_on:
+      elk-es-init:
+        condition: service_completed_successfully
+    environment:
+      - LS_JAVA_OPTS=-Xms256m -Xmx384m
+      - XPACK_MONITORING_ENABLED=false
+      - PIPELINE_ECS_COMPATIBILITY=disabled
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:?ELASTIC_PASSWORD must be set in environment or .env}
+    volumes:
+      - ./elk/logstash/pipeline/aulareserv.conf:/usr/share/logstash/pipeline/logstash.conf:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -s -f http://127.0.0.1:9600/_node/stats/pipelines || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 35
+      start_period: 60s
+
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:8.17.3
+    user: root
+    depends_on:
+      logstash:
+        condition: service_healthy
+    volumes:
+      - ./elk/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - ${AULARESERV_LOG_DIR:-../../../target/logs}:/var/log/aulareserv:ro
+    command: ['filebeat', '-e', '--strict.perms=false']
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.17.3
+    depends_on:
+      elk-es-init:
+        condition: service_completed_successfully
+    environment:
+      - SERVER_NAME=aulareserv-kibana
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - ELASTICSEARCH_USERNAME=kibana_system
+      - ELASTICSEARCH_PASSWORD=${KIBANA_SYSTEM_PASSWORD:?KIBANA_SYSTEM_PASSWORD must be set in environment or .env}
+      - NODE_OPTIONS=--max-old-space-size=512
+      - TELEMETRY_OPT_IN=false
+    ports:
+      - 127.0.0.1:${KIBANA_PORT:-5601}:5601
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -s -f http://127.0.0.1:5601/api/status | grep -q "\"overall\":{\"level\":\"available\""']
+      interval: 10s
+      timeout: 5s
+      retries: 35
+      start_period: 60s
+
+  elk-kibana-init:
+    image: curlimages/curl:8.11.1
+    depends_on:
+      kibana:
+        condition: service_healthy
+    environment:
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:?ELASTIC_PASSWORD must be set in environment or .env}
+    volumes:
+      - ./elk/kibana/aulareserv-dashboard.ndjson:/config/aulareserv-dashboard.ndjson:ro
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        echo "[elk-kibana-init] Importing AulaReserv Data View and Dashboard into Kibana..."
+        curl -s -f --retry 10 --retry-delay 5 --retry-all-errors -X POST -u "elastic:$${ELASTIC_PASSWORD}" \
+          -H "kbn-xsrf: true" \
+          --form file=@/config/aulareserv-dashboard.ndjson \
+          "http://kibana:5601/api/saved_objects/_import?overwrite=true"
+        echo ""
+        echo "[elk-kibana-init] Dashboard imported successfully."
+
+volumes:
+  es_data:

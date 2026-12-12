@@ -1,0 +1,19 @@
+# Isolated PostgreSQL 17.4 container exclusively for Playwright E2E tests.
+# Uses tmpfs so each E2E run starts from a completely clean database and never touches dev/prod data.
+name: aulareserv-e2e
+services:
+  postgresql-e2e:
+    image: postgres:17.4
+    environment:
+      - POSTGRES_DB=${E2E_POSTGRES_DB:-aulaReserv_e2e}
+      - POSTGRES_USER=${E2E_POSTGRES_USER:?E2E_POSTGRES_USER must be set}
+      - POSTGRES_PASSWORD=${E2E_POSTGRES_PASSWORD:?E2E_POSTGRES_PASSWORD must be set}
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    ports:
+      - 127.0.0.1:${E2E_POSTGRES_PORT:-5434}:5432

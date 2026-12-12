@@ -1,0 +1,170 @@
+<section class="container-fluid py-3" aria-labelledby="admin-reservations-heading">
+  <h1 id="admin-reservations-heading" class="h3 mb-1" data-cy="adminReservationsHeading">Gestión global de reservas</h1>
+  <p class="text-muted mb-3">
+    Aprobá, rechazá o cancelá reservas mediante transiciones de dominio auditadas. No se permite edición directa de propietario ni estado.
+  </p>
+
+  <div class="row g-2 align-items-end mb-3">
+    <div class="col-12 col-sm-6 col-md-4">
+      <label for="adminStatusFilter" class="form-label mb-1">Filtrar por estado</label>
+      <select
+        id="adminStatusFilter"
+        class="form-select"
+        [ngModel]="statusFilter()"
+        (ngModelChange)="onStatusFilterChange($event)"
+        data-cy="adminReservationsStatusFilter"
+      >
+        <option value="">Todos los estados</option>
+        @for (opt of statusOptions; track opt.value) {
+          <option [value]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  @if (successMessage()) {
+    <div class="alert alert-success" role="alert" aria-live="polite" data-cy="adminReservationsSuccessAlert">
+      {{ successMessage() }}
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="alert alert-danger" role="alert" aria-live="polite" data-cy="adminReservationsErrorAlert">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="text-center py-4 text-muted" role="status">Cargando reservas...</div>
+  } @else if (reservations().length === 0) {
+    <div class="alert alert-info" role="status" data-cy="adminReservationsEmptyAlert">No hay reservas para el filtro seleccionado.</div>
+  } @else {
+    <div class="d-flex flex-column gap-3" data-cy="adminReservationsList">
+      @for (res of reservations(); track res.id) {
+        @let meta = statusMeta(res.status);
+        <article class="card shadow-sm" [attr.data-cy]="'adminReservationRow-' + res.id">
+          <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+              <div>
+                <span class="badge bg-dark me-1">#{{ res.id }}</span>
+                <span class="badge bg-primary me-1">{{ res.spaceCode }}</span>
+                <span class="badge" [class]="meta.badgeClass" [attr.data-cy]="'adminReservationStatus-' + res.id">
+                  {{ meta.label }}
+                </span>
+              </div>
+
+              <div class="d-flex flex-wrap gap-2">
+                @if (res.status === 'PENDING') {
+                  <button
+                    type="button"
+                    class="btn btn-success btn-sm"
+                    [disabled]="processingId() === res.id || isOffline()"
+                    (click)="approve(res)"
+                    [attr.data-cy]="'approveReservationBtn-' + res.id"
+                  >
+                    <fa-icon icon="check"></fa-icon>
+                    <span class="ms-1">Aprobar</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-danger btn-sm"
+                    [disabled]="processingId() === res.id || isOffline()"
+                    (click)="openReasonAction(res.id, 'REJECT')"
+                    [attr.data-cy]="'rejectReservationBtn-' + res.id"
+                  >
+                    <fa-icon icon="times"></fa-icon>
+                    <span class="ms-1">Rechazar</span>
+                  </button>
+                }
+                @if (res.status === 'PENDING' || res.status === 'CONFIRMED') {
+                  <button
+                    type="button"
+                    class="btn btn-outline-danger btn-sm"
+                    [disabled]="processingId() === res.id || isOffline()"
+                    (click)="openReasonAction(res.id, 'CANCEL')"
+                    [attr.data-cy]="'adminCancelReservationBtn-' + res.id"
+                  >
+                    <fa-icon icon="ban"></fa-icon>
+                    <span class="ms-1">Cancelar</span>
+                  </button>
+                }
+              </div>
+            </div>
+
+            <h2 class="h6 mb-1">{{ res.spaceName }} — Solicitante: {{ res.userLogin }}</h2>
+            <p class="small mb-1"><strong>Horario:</strong> {{ formatDateTime(res.startTime) }} - {{ formatTime(res.endTime) }}</p>
+            <p class="small text-muted mb-1"><strong>Motivo:</strong> {{ res.purpose }}</p>
+
+            @if (res.reviewedBy) {
+              <p class="small text-muted mb-1">
+                <strong>Revisado por:</strong> {{ res.reviewedBy }}
+                @if (res.reviewReason) {
+                  · <strong>Motivo:</strong> {{ res.reviewReason }}
+                }
+              </p>
+            }
+            @if (res.cancelledBy) {
+              <p class="small text-muted mb-0">
+                <strong>Cancelado por:</strong> {{ res.cancelledBy }}
+                @if (res.cancellationReason) {
+                  · <strong>Motivo:</strong> {{ res.cancellationReason }}
+                }
+              </p>
+            }
+
+            @if (activeReasonAction()?.id === res.id) {
+              @let action = activeReasonAction()!;
+              <form
+                [formGroup]="reasonForm"
+                (ngSubmit)="submitReasonAction()"
+                class="border rounded p-3 mt-3 bg-light"
+                novalidate
+                data-cy="adminReasonForm"
+              >
+                <label for="adminActionReason" class="form-label small fw-bold">
+                  {{
+                    action.type === 'REJECT'
+                      ? 'Motivo obligatorio de rechazo (mín. 10 caracteres)'
+                      : 'Motivo obligatorio de cancelación administrativa (mín. 10 caracteres)'
+                  }}
+                </label>
+                <textarea
+                  id="adminActionReason"
+                  rows="2"
+                  class="form-control mb-2"
+                  formControlName="reason"
+                  placeholder="Explique la decisión administrativa..."
+                  data-cy="adminActionReasonInput"
+                ></textarea>
+                @let reasonCtrl = reasonForm.get('reason')!;
+                @if (reasonCtrl.invalid && (reasonCtrl.dirty || reasonCtrl.touched)) {
+                  <div class="text-danger small mb-2" role="alert" data-cy="adminReasonError">
+                    Debe ingresar un motivo de al menos 10 caracteres.
+                  </div>
+                }
+                <div class="d-flex gap-2">
+                  <button
+                    type="submit"
+                    class="btn btn-danger btn-sm"
+                    [disabled]="reasonForm.invalid || processingId() === res.id || isOffline()"
+                    data-cy="confirmAdminActionBtn"
+                  >
+                    {{ action.type === 'REJECT' ? 'Confirmar rechazo' : 'Confirmar cancelación' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary btn-sm"
+                    (click)="closeReasonAction()"
+                    data-cy="abortAdminActionBtn"
+                  >
+                    Volver
+                  </button>
+                </div>
+              </form>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>

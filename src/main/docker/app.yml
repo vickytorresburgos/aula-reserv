@@ -1,0 +1,32 @@
+# Application + PostgreSQL composition with externalized credentials (Twelve-Factor Factor III & IV)
+name: aulareserv
+services:
+  app:
+    image: aulareserv
+    environment:
+      - _JAVA_OPTIONS=-Xmx512m -Xms256m
+      - SPRING_PROFILES_ACTIVE=prod,api-docs
+      - MANAGEMENT_PROMETHEUS_METRICS_EXPORT_ENABLED=true
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgresql:5432/${POSTGRES_DB:-aulaReserv}
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:?POSTGRES_USER must be set}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      - SPRING_LIQUIBASE_URL=jdbc:postgresql://postgresql:5432/${POSTGRES_DB:-aulaReserv}
+      - JHIPSTER_SECURITY_AUTHENTICATION_JWT_BASE64_SECRET=${JHIPSTER_SECURITY_AUTHENTICATION_JWT_BASE64_SECRET:?JWT secret must be set}
+    ports:
+      - 127.0.0.1:${SERVER_PORT:-8080}:8080
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - -f
+        - http://localhost:8080/management/health
+      interval: 5s
+      timeout: 5s
+      retries: 40
+    depends_on:
+      postgresql:
+        condition: service_healthy
+  postgresql:
+    extends:
+      file: ./postgresql.yml
+      service: postgresql

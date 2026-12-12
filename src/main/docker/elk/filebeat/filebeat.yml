@@ -1,0 +1,19 @@
+filebeat.inputs:
+  - type: filestream
+    id: aulareserv-stdout-json
+    enabled: true
+    paths:
+      - /var/log/aulareserv/*.jsonl
+      - /var/log/aulareserv/*.log
+    parsers:
+      - ndjson:
+          keys_under_root: true
+          overwrite_keys: true
+          add_error_key: false
+          ignore_decoding_error: true
+
+output.logstash:
+  hosts: ['logstash:5044']
+
+logging.level: warning
+logging.to_stderr: true

@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- ADR-04: btree_gist extension enables EXCLUDE USING gist combining bigint equality and tstzrange overlap -->
+    <changeSet id="20261209000200-1" author="aulareserv" dbms="postgresql">
+        <sql>CREATE EXTENSION IF NOT EXISTS btree_gist;</sql>
+    </changeSet>
+
+    <changeSet id="20261209000200-2" author="aulareserv">
+        <createTable tableName="reservation">
+            <column name="id" type="bigint">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="space_id" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="user_id" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="start_time" type="timestamp with time zone">
+                <constraints nullable="false"/>
+            </column>
+            <column name="end_time" type="timestamp with time zone">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="varchar(30)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="purpose" type="varchar(250)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="review_reason" type="varchar(250)"/>
+            <column name="reviewed_by" type="varchar(50)"/>
+            <column name="reviewed_at" type="timestamp with time zone"/>
+            <column name="cancellation_reason" type="varchar(250)"/>
+            <column name="cancelled_by" type="varchar(50)"/>
+            <column name="cancelled_at" type="timestamp with time zone"/>
+            <column name="created_by" type="varchar(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_date" type="timestamp"/>
+            <column name="last_modified_by" type="varchar(50)"/>
+            <column name="last_modified_date" type="timestamp"/>
+        </createTable>
+
+        <addForeignKeyConstraint
+            baseTableName="reservation"
+            baseColumnNames="space_id"
+            constraintName="fk_reservation_space_id"
+            referencedTableName="space"
+            referencedColumnNames="id"/>
+
+        <addForeignKeyConstraint
+            baseTableName="reservation"
+            baseColumnNames="user_id"
+            constraintName="fk_reservation_user_id"
+            referencedTableName="jhi_user"
+            referencedColumnNames="id"/>
+
+        <sql dbms="postgresql">
+            ALTER TABLE reservation ADD CONSTRAINT ck_reservation_time_order CHECK (start_time &lt; end_time);
+            ALTER TABLE reservation
+                ADD CONSTRAINT ex_reservation_no_overlap
+                EXCLUDE USING gist (
+                    space_id WITH =,
+                    tstzrange(start_time, end_time, '[)') WITH &amp;&amp;
+                )
+                WHERE (status IN ('CONFIRMED', 'PENDING'));
+        </sql>
+
+        <createIndex indexName="idx_reservation_space_time" tableName="reservation">
+            <column name="space_id"/>
+            <column name="start_time"/>
+            <column name="end_time"/>
+        </createIndex>
+
+        <createIndex indexName="idx_reservation_user_status_time" tableName="reservation">
+            <column name="user_id"/>
+            <column name="status"/>
+            <column name="start_time"/>
+        </createIndex>
+
+        <createIndex indexName="idx_reservation_status_start" tableName="reservation">
+            <column name="status"/>
+            <column name="start_time"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>
