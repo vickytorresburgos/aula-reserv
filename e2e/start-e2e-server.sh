@@ -29,7 +29,7 @@ fi
 export SPRING_PROFILES_ACTIVE="prod,e2e"
 
 if [[ -n "${E2E_JAR_PATH:-}" ]] && [[ -f "${E2E_JAR_PATH}" ]]; then
-  exec "${JAVA_HOME:+${JAVA_HOME}/bin/}java" -jar "${E2E_JAR_PATH}"
+  exec "${JAVA_HOME:+${JAVA_HOME}/bin/}java" -Xmx512m -jar "${E2E_JAR_PATH}"
 fi
 
 if [[ ! -f "target/classes/static/ngsw-worker.js" ]]; then

@@ -125,6 +125,8 @@ docker compose --env-file .env -f src/main/docker/postgresql.yml down -v
 
 El auto-registro público (`/account/register` → `POST /api/register`) crea cuentas activas (`activated = true`) forzando exclusivamente el rol `ROLE_STUDENT`.
 
+Además, en el contexto Liquibase `dev` (`20261212000100_seed_dev_demo_data.xml`), se cargan automáticamente **6 espacios universitarios** (`AULA-101`, `AULA-204`, `LAB-SIS-01`, `SALA-EST-01`, `AUD-01`, `LAB-RED-02`) y **5 reservas de ejemplo** (`CONFIRMED`, `PENDING`, `CANCELLED` con fechas futuras relativas) para contar con una interfaz poblada desde el primer inicio, sin contaminar los entornos `prod` ni `test`/`e2e`.
+
 ---
 
 ## Observabilidad Centralizada (ELK Stack Opcional)
@@ -168,13 +170,19 @@ Reporte de cobertura y JUnit XML en `target/test-results/`.
 
 Reporte JaCoCo en `target/site/jacoco/index.html` y resultados Surefire en `target/surefire-reports/`.
 
-### 4. Pruebas de integración Backend (PostgreSQL 17.4 Testcontainers + Concurrencia + RBAC/IDOR + JaCoCo IT)
+### 4. Pruebas de integración Backend y cobertura combinada JaCoCo (Unit + Integration)
 
 ```bash
-./mvnw -ntp test-compile jacoco:prepare-agent-integration failsafe:integration-test failsafe:verify jacoco:report-integration -Dskip.installnodenpm -Dskip.npm --batch-mode
+./mvnw -ntp verify -Dskip.installnodenpm -Dskip.npm --batch-mode
 ```
 
-Reporte JaCoCo IT en `target/site/jacoco-it/index.html` y resultados Failsafe en `target/failsafe-reports/`.
+Genera los reportes JaCoCo:
+
+- Unitarios: `target/site/jacoco/index.html`
+- Integración (PostgreSQL 17.4 Testcontainers + Concurrencia + RBAC/IDOR): `target/site/jacoco-it/index.html`
+- **Cobertura combinada (Unit + Integration)**: `target/site/jacoco-merged/index.html`
+
+_(Para ejecutar únicamente las pruebas de integración: `./mvnw -ntp test-compile jacoco:prepare-agent-integration failsafe:integration-test failsafe:verify jacoco:report-integration -Dskip.installnodenpm -Dskip.npm --batch-mode`.)_
 
 ### 5. Pruebas End-to-End con Playwright (Chromium + PostgreSQL E2E aislado + Build PWA de Producción)
 
