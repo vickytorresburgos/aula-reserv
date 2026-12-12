@@ -241,7 +241,7 @@ jobs:
         ports:
           - 5434:5432
         options: >-
-          --health-cmd="pg_isready -U ${{ secrets.E2E_POSTGRES_USER || 'aulareserv_e2e' }} -d aulaReserv_e2e"
+          --health-cmd="pg_isready"
           --health-interval=5s
           --health-timeout=5s
           --health-retries=15
