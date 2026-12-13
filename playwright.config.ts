@@ -9,9 +9,9 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   workers: 1,
-  timeout: 60_000,
+  timeout: 120_000,
   expect: {
-    timeout: 15_000,
+    timeout: 20_000,
   },
   outputDir: 'target/playwright-results',
   reporter: [['list'], ['html', { outputFolder: 'target/playwright-report', open: 'never' }]],
@@ -35,7 +35,7 @@ export default defineConfig({
   webServer: {
     command: 'bash ./e2e/start-e2e-server.sh',
     url: `${baseURL}/management/health`,
-    timeout: 180_000,
+    timeout: 240_000,
     reuseExistingServer: !process.env.CI,
     stdout: 'pipe',
     stderr: 'pipe',

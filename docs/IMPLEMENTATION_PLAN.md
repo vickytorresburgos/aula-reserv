@@ -88,16 +88,16 @@ flowchart LR
   3. ✅ Completados los checklists y matrices de evidencia real en `docs/ARCHITECTURE.md`, `docs/SECURITY.md` y `docs/TWELVE_FACTORS.md`.
 - **Definition of Done**: Cumplida íntegramente.
 
-### Fase 6 — Pipeline CI en GitHub Actions y Documentación Final (Implementado localmente — pendiente ejecución remota en GitHub)
+### Fase 6 — Pipeline CI en GitHub Actions y Documentación Final (Completada)
 
-- **Estado**: **Workflow CI y documentación final implementados y verificados localmente**; **ejecución remota en GitHub Actions pendiente** de configurar el repositorio remoto y autorizar `git push` (el repositorio local aún no tiene remoto ni commits publicados).
+- **Estado**: **Completada y verificada en GitHub Actions** — Corrida real `#49042886404` sobre `develop` (`59bd839`) finalizada en **Success (`6m 35s`)** con **5/5 jobs en verde** y los **5 artefactos publicados** (`unit-test-and-coverage-reports` 1.06 MB, `integration-test-and-coverage-reports` 736 KB, `dependency-security-reports` 28.8 KB, `aulareserv-prod-jar` 66 MB, `playwright-e2e-reports` 211 KB).
 - **Objetivo**: Automatizar las verificaciones del proyecto en GitHub Actions (sin despliegue continuo) y dejar la evidencia lista para el examen.
 - **Actividades realizadas**:
-  1. ✅ Creado `.github/workflows/ci.yml` activado en `push`, `pull_request` (`main`, `develop`) y `workflow_dispatch`, con `permissions: contents: read`, cancelación por concurrencia y sin `continue-on-error` en pasos obligatorios.
-  2. ✅ Definidos los 5 jobs del pipeline: `lint-and-unit` (ESLint, Checkstyle, Spotless, Jest + cobertura, JUnit 5 + ArchUnit + JaCoCo), `dependency-security` (`npm audit --omit=dev --audit-level=critical` + Trivy SCA/Secrets con reporte completo `CRITICAL,HIGH,MEDIUM` y gate bloqueante en `CRITICAL` y secretos), `integration-tests` (Failsafe + Testcontainers PostgreSQL 17.4 + JaCoCo IT), `build-prod` (Angular PWA + Maven `-Pprod` JAR + Modernizer) y `e2e-tests` (PostgreSQL 17.4 + Playwright Chromium sobre el JAR inmutable), publicando artefactos de cobertura, seguridad y reportes/trazas Playwright.
-  3. ✅ Actualizado `README.md` con guía completa de instalación, configuración, ejecución (dev/prod/ELK), pruebas y CI.
-  4. ⏳ Pendiente (requiere autorización de `git push`): ejecutar el workflow remotamente en GitHub Actions y verificar que todos los jobs y artefactos descargables queden en verde.
-- **Definition of Done**: Se completará definitivamente una vez verificada la corrida real en GitHub Actions tras publicar la rama en el repositorio remoto.
+  1. ✅ Creado `.github/workflows/ci.yml` sobre runners LTS `ubuntu-24.04`, activado en `push`, `pull_request` (`main`, `develop`) y `workflow_dispatch`, con `permissions: contents: read`, cancelación por concurrencia y sin `continue-on-error` en pasos obligatorios.
+  2. ✅ Definidos y verificados en verde los 5 jobs del pipeline: `lint-and-unit` (`1m 44s`), `dependency-security` (`1m 14s`, `npm audit --omit=dev --audit-level=critical` + `aquasecurity/trivy-action@v0.36.0`), `integration-tests` (`54s`, Failsafe + PostgreSQL 17.4 Testcontainers + JaCoCo IT), `build-prod` (`1m 52s`, Angular PWA + Maven `-Pprod` JAR + Modernizer) y `e2e-tests` (`1m 52s`, PostgreSQL 17.4 + Playwright Chromium sobre el JAR inmutable), publicando todos los reportes como artefactos.
+  3. ✅ Actualizado `README.md` y documentación técnica con guía completa de instalación, configuración, seeders demo (`context="dev"`), ejecución (dev/prod/ELK), pruebas, cobertura combinada `jacoco-merged` y CI.
+  4. ✅ Ejecutado y verificado remotamente en GitHub Actions (`https://github.com/vickytorresburgos/aula-reserv/actions/runs/49042886404`).
+- **Definition of Done**: Cumplida íntegramente.
 
 ---
 

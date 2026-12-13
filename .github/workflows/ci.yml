@@ -26,7 +26,7 @@ env:
 jobs:
   lint-and-unit:
     name: Lint, Static Analysis & Unit Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: Checkout repository
@@ -73,7 +73,7 @@ jobs:
 
   dependency-security:
     name: Dependency Vulnerability & Secret Scan
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Checkout repository
@@ -97,7 +97,7 @@ jobs:
           npm audit --omit=dev --audit-level=critical
 
       - name: Generate Trivy full vulnerability & secret JSON report (Maven + npm)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: '.'
@@ -109,7 +109,7 @@ jobs:
           exit-code: '0'
 
       - name: Enforce Trivy CRITICAL vulnerability & secret gate (fail on fixable CRITICAL or any secret)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: '.'
@@ -121,7 +121,7 @@ jobs:
           exit-code: '1'
 
       - name: Enforce Trivy secret detection gate (all severities)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: '.'
@@ -141,7 +141,7 @@ jobs:
   integration-tests:
     name: Backend Integration Tests (PostgreSQL 17.4 Testcontainers)
     needs: [lint-and-unit]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - name: Checkout repository
@@ -176,7 +176,7 @@ jobs:
   build-prod:
     name: Production Build (Angular PWA + Spring Boot JAR)
     needs: [lint-and-unit, integration-tests]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: Checkout repository
@@ -229,7 +229,7 @@ jobs:
   e2e-tests:
     name: E2E Tests (PostgreSQL 17.4 + Playwright Chromium + PWA)
     needs: [build-prod]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     services:
       postgres:
@@ -241,7 +241,7 @@ jobs:
         ports:
           - 5434:5432
         options: >-
-          --health-cmd="pg_isready -U ${{ secrets.E2E_POSTGRES_USER || 'aulareserv_e2e' }} -d aulaReserv_e2e"
+          --health-cmd="pg_isready"
           --health-interval=5s
           --health-timeout=5s
           --health-retries=15

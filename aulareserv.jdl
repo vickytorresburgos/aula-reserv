@@ -1,0 +1,61 @@
+/**
+ * Modelo de datos de AulaReserv — JHipster 8.11.0 JDL
+ * Entidades: Space, Reservation y relación ManyToOne con User existente de JHipster (builtInEntity).
+ */
+
+enum SpaceType {
+  CLASSROOM,
+  LABORATORY,
+  STUDY_ROOM,
+  AUDITORIUM
+}
+
+enum SpaceStatus {
+  AVAILABLE,
+  MAINTENANCE,
+  INACTIVE
+}
+
+enum ReservationStatus {
+  PENDING,
+  CONFIRMED,
+  REJECTED,
+  CANCELLED,
+  COMPLETED
+}
+
+@Dto(mapstruct)
+@Service(serviceClass)
+@Pagination(pagination)
+entity Space {
+  code String required unique maxlength(50)
+  name String required maxlength(120)
+  type SpaceType required
+  location String required maxlength(150)
+  capacity Integer required min(1)
+  status SpaceStatus required
+  description String maxlength(500)
+  professorOnly Boolean required
+  requiresApproval Boolean required
+}
+
+@Dto(mapstruct)
+@Service(serviceClass)
+@Pagination(pagination)
+entity Reservation {
+  startTime Instant required
+  endTime Instant required
+  status ReservationStatus required
+  purpose String required minlength(5) maxlength(250)
+  reviewReason String maxlength(250)
+  reviewedBy String maxlength(50)
+  reviewedAt Instant
+  cancellationReason String maxlength(250)
+  cancelledBy String maxlength(50)
+  cancelledAt Instant
+}
+
+relationship ManyToOne {
+  Reservation{space(code) required} to Space
+  Reservation{user(login) required} to User with builtInEntity
+}

@@ -4,6 +4,7 @@ import com.aulareserv.config.SecurityConfiguration;
 import com.aulareserv.config.SecurityJwtConfiguration;
 import com.aulareserv.config.WebConfigurer;
 import com.aulareserv.management.SecurityMetersService;
+import com.aulareserv.service.logging.AuditEventLogger;
 import com.aulareserv.web.rest.AuthenticateController;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -25,6 +26,7 @@ import tech.jhipster.config.JHipsterProperties;
         SecurityConfiguration.class,
         SecurityJwtConfiguration.class,
         SecurityMetersService.class,
+        AuditEventLogger.class,
         AuthenticateController.class,
         JwtAuthenticationTestUtils.class,
     }

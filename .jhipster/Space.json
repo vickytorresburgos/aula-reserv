@@ -1,0 +1,65 @@
+{
+  "annotations": {
+    "dto": "mapstruct",
+    "pagination": "pagination",
+    "service": "serviceClass"
+  },
+  "applications": "*",
+  "fields": [
+    {
+      "fieldName": "code",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "unique", "maxlength"],
+      "fieldValidateRulesMaxlength": "50"
+    },
+    {
+      "fieldName": "name",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "120"
+    },
+    {
+      "fieldName": "type",
+      "fieldType": "SpaceType",
+      "fieldTypeDocumentation": "Modelo de datos de AulaReserv — JHipster 8.11.0 JDL\\nEntidades: Space, Reservation y relación ManyToOne con User existente de JHipster (builtInEntity).",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "CLASSROOM,LABORATORY,STUDY_ROOM,AUDITORIUM"
+    },
+    {
+      "fieldName": "location",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "150"
+    },
+    {
+      "fieldName": "capacity",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["required", "min"],
+      "fieldValidateRulesMin": "1"
+    },
+    {
+      "fieldName": "status",
+      "fieldType": "SpaceStatus",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "AVAILABLE,MAINTENANCE,INACTIVE"
+    },
+    {
+      "fieldName": "description",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "500"
+    },
+    {
+      "fieldName": "professorOnly",
+      "fieldType": "Boolean",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "requiresApproval",
+      "fieldType": "Boolean",
+      "fieldValidateRules": ["required"]
+    }
+  ],
+  "name": "Space",
+  "relationships": []
+}
