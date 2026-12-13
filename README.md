@@ -117,15 +117,18 @@ docker compose --env-file .env -f src/main/docker/postgresql.yml down -v
 
 ### Cuentas Iniciales en Entorno `dev` / `test`
 
-| Login     | Contraseña | Rol (`jhi_authority`) | Contexto Liquibase                                   |
-| --------- | ---------- | --------------------- | ---------------------------------------------------- |
-| `admin`   | `admin`    | `ROLE_ADMIN`          | Todos los contextos (rotar contraseña en producción) |
-| `teacher` | `user`     | `ROLE_TEACHER`        | Solo `dev, test`                                     |
-| `student` | `user`     | `ROLE_STUDENT`        | Solo `dev, test`                                     |
+| Login                                                    | Contraseña | Rol (`jhi_authority`) | Contexto Liquibase                                   |
+| -------------------------------------------------------- | ---------- | --------------------- | ---------------------------------------------------- |
+| `admin`                                                  | `admin`    | `ROLE_ADMIN`          | Todos los contextos (rotar contraseña en producción) |
+| `coord.academico`                                        | `admin`    | `ROLE_ADMIN`          | Solo `dev`                                           |
+| `teacher`                                                | `user`     | `ROLE_TEACHER`        | Solo `dev, test`                                     |
+| `prof.martinez`, `prof.gomez`, `prof.silva`              | `user`     | `ROLE_TEACHER`        | Solo `dev`                                           |
+| `student`                                                | `user`     | `ROLE_STUDENT`        | Solo `dev, test`                                     |
+| `est.rodriguez`, `est.lopez`, `est.perez`, `est.morales` | `user`     | `ROLE_STUDENT`        | Solo `dev`                                           |
 
 El auto-registro público (`/account/register` → `POST /api/register`) crea cuentas activas (`activated = true`) forzando exclusivamente el rol `ROLE_STUDENT`.
 
-Además, en el contexto Liquibase `dev` (`20261212000100_seed_dev_demo_data.xml`), se cargan automáticamente **6 espacios universitarios** (`AULA-101`, `AULA-204`, `LAB-SIS-01`, `SALA-EST-01`, `AUD-01`, `LAB-RED-02`) y **5 reservas de ejemplo** (`CONFIRMED`, `PENDING`, `CANCELLED` con fechas futuras relativas) para contar con una interfaz poblada desde el primer inicio, sin contaminar los entornos `prod` ni `test`/`e2e`.
+Además, en el contexto Liquibase `dev` (`20261212000100_seed_dev_demo_data.xml` y `20261212000200_seed_dev_extended_demo.xml`), se cargan automáticamente **11 usuarios**, **12 espacios universitarios** (aulas, laboratorios, salas de estudio y auditorios en estados `AVAILABLE`, `MAINTENANCE` e `INACTIVE`) y **15 reservas de ejemplo** cubriendo todos los estados (`CONFIRMED`, `PENDING` —incluyendo un par superpuesto en `AULA-105` para demostrar conflictos `409`—, `REJECTED`, `CANCELLED` y `COMPLETED`), sin contaminar los entornos `prod` ni `test`/`e2e`.
 
 ---
 

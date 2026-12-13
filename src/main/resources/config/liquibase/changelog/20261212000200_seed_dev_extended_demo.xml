@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Extended university demo dataset strictly for the `dev` context (Twelve-Factor Factor XII).
+        Adds realistic users (ADMIN, TEACHER, STUDENT), additional spaces covering all types and statuses
+        (AVAILABLE, MAINTENANCE, INACTIVE), and reservations across all lifecycle states
+        (CONFIRMED, PENDING — including an intentional overlapping pair to demo 409 Conflict —,
+        REJECTED, CANCELLED and COMPLETED).
+        Never executed in `prod`, `test`, or `e2e` contexts.
+        Uses IDs < 1000 so they never collide with `sequence_generator` (startValue = 1050).
+    -->
+    <changeSet id="20261212000200-1" author="aulareserv" context="dev" dbms="postgresql">
+        <sql>
+            INSERT INTO jhi_user (
+                id, login, password_hash, first_name, last_name, email,
+                activated, lang_key, created_by, created_date, last_modified_by, last_modified_date
+            ) VALUES
+                (10, 'coord.academico', '$2a$10$gSAhZrxMllrbgj/kkK9UceBPpChGWJA7SYIb1Mqo.n5aNLq1/oRrC',
+                 'Laura', 'Fernández', 'coordinacion@universidad.edu.ar',
+                 true, 'es', 'system', CURRENT_TIMESTAMP, 'system', CURRENT_TIMESTAMP),
+                (11, 'prof.martinez', '$2a$10$VEjxo0jq2YG9Rbk2HmX9S.k1uZBGYUHdUcid3g/vfiEl7lwWgOH/K',
+                 'Carlos', 'Martínez', 'cmartinez@universidad.edu.ar',
+                 true, 'es', 'system', CURRENT_TIMESTAMP, 'system', CURRENT_TIMESTAMP),
+                (12, 'prof.gomez', '$2a$10$VEjxo0jq2YG9Rbk2HmX9S.k1uZBGYUHdUcid3g/vfiEl7lwWgOH/K',
+                 'Ana', 'Gómez', 'agomez@universidad.edu.ar',
+                 true, 'es', 'system', CURRENT_TIMESTAMP, 'system', CURRENT_TIMESTAMP),
+                (13, 'prof.silva', '$2a$10$VEjxo0jq2YG9Rbk2HmX9S.k1uZBGYUHdUcid3g/vfiEl7lwWgOH/K',
+                 'Martín', 'Silva', 'msilva@universidad.edu.ar',
+                 true, 'es', 'system', CURRENT_TIMESTAMP, 'system', CURRENT_TIMESTAMP),
+                (14, 'est.rodriguez', '$2a$10$VEjxo0jq2YG9Rbk2HmX9S.k1uZBGYUHdUcid3g/vfiEl7lwWgOH/K',
+                 'Sofía', 'Rodríguez', 'srodriguez@universidad.edu.ar',
+                 true, 'es', 'system', CURRENT_TIMESTAMP, 'system', CURRENT_TIMESTAMP),
+                (15, 'est.lopez', '$2a$10$VEjxo0jq2YG9Rbk2HmX9S.k1uZBGYUHdUcid3g/vfiEl7lwWgOH/K',
+                 'Lucas', 'López', 'llopez@universidad.edu.ar',
+                 true, 'es', 'system', CURRENT_TIMESTAMP, 'system', CURRENT_TIMESTAMP),
+                (16, 'est.perez', '$2a$10$VEjxo0jq2YG9Rbk2HmX9S.k1uZBGYUHdUcid3g/vfiEl7lwWgOH/K',
+                 'Valentina', 'Pérez', 'vperez@universidad.edu.ar',
+                 true, 'es', 'system', CURRENT_TIMESTAMP, 'system', CURRENT_TIMESTAMP),
+                (17, 'est.morales', '$2a$10$VEjxo0jq2YG9Rbk2HmX9S.k1uZBGYUHdUcid3g/vfiEl7lwWgOH/K',
+                 'Mateo', 'Morales', 'mmorales@universidad.edu.ar',
+                 true, 'es', 'system', CURRENT_TIMESTAMP, 'system', CURRENT_TIMESTAMP)
+            ON CONFLICT (login) DO NOTHING;
+
+            INSERT INTO jhi_user_authority (user_id, authority_name) VALUES
+                (10, 'ROLE_ADMIN'),
+                (11, 'ROLE_TEACHER'),
+                (12, 'ROLE_TEACHER'),
+                (13, 'ROLE_TEACHER'),
+                (14, 'ROLE_STUDENT'),
+                (15, 'ROLE_STUDENT'),
+                (16, 'ROLE_STUDENT'),
+                (17, 'ROLE_STUDENT')
+            ON CONFLICT (user_id, authority_name) DO NOTHING;
+        </sql>
+    </changeSet>
+
+    <changeSet id="20261212000200-2" author="aulareserv" context="dev" dbms="postgresql">
+        <sql>
+            INSERT INTO space (
+                id, code, name, type, location, capacity, status, description,
+                professor_only, requires_approval, created_by, created_date, last_modified_by, last_modified_date
+            ) VALUES
+                (7, 'AULA-105', 'Aula Seminario 105', 'CLASSROOM', 'Edificio Central - Piso 1', 35, 'AVAILABLE',
+                 'Aula preparada para seminarios, defensas parciales y clases de consulta.', false, true,
+                 'system', CURRENT_TIMESTAMP, 'system', CURRENT_TIMESTAMP),
+                (8, 'AULA-302', 'Aula Multimedia 302', 'CLASSROOM', 'Edificio Central - Piso 3', 60, 'AVAILABLE',
+                 'Equipada con pantalla interactiva, cámara para clases híbridas y audio.', false, true,
+                 'system', CURRENT_TIMESTAMP, 'system', CURRENT_TIMESTAMP),
+                (9, 'LAB-IA-03', 'Laboratorio de Inteligencia Artificial', 'LABORATORY', 'Pabellón Tecnológico - Piso 2', 20, 'AVAILABLE',
+                 'Estaciones con GPU dedicadas para prácticas de ciencia de datos e IA.', true, true,
+                 'system', CURRENT_TIMESTAMP, 'system', CURRENT_TIMESTAMP),
+                (10, 'SALA-EST-02', 'Sala de Estudio Grupal B', 'STUDY_ROOM', 'Biblioteca Central - Piso 2', 10, 'AVAILABLE',
+                 'Sala con pizarra de vidrio, conectividad gigabit y mesas modulares.', false, true,
+                 'system', CURRENT_TIMESTAMP, 'system', CURRENT_TIMESTAMP),
+                (11, 'AUD-02', 'Salón de Actos Anexo', 'AUDITORIUM', 'Pabellón Sur - Planta Baja', 100, 'AVAILABLE',
+                 'Salón para charlas técnicas, jornadas de extensión y coloquios.', true, true,
+                 'system', CURRENT_TIMESTAMP, 'system', CURRENT_TIMESTAMP),
+                (12, 'AULA-009', 'Aula Histórica 009', 'CLASSROOM', 'Ala Vieja - Subsuelo', 25, 'INACTIVE',
+                 'Espacio fuera de servicio por remodelación edilicia integral.', false, true,
+                 'system', CURRENT_TIMESTAMP, 'system', CURRENT_TIMESTAMP)
+            ON CONFLICT (code) DO NOTHING;
+        </sql>
+    </changeSet>
+
+    <changeSet id="20261212000200-3" author="aulareserv" context="dev" dbms="postgresql">
+        <sql>
+            INSERT INTO reservation (
+                id, space_id, user_id, start_time, end_time, status, purpose,
+                review_reason, reviewed_by, reviewed_at,
+                cancellation_reason, cancelled_by, cancelled_at,
+                created_by, created_date, last_modified_by, last_modified_date
+            ) VALUES
+                (6, 8, 11,
+                 ((CURRENT_DATE + 1)::timestamp + TIME '09:00:00') AT TIME ZONE 'America/Argentina/Buenos_Aires',
+                 ((CURRENT_DATE + 1)::timestamp + TIME '10:00:00') AT TIME ZONE 'America/Argentina/Buenos_Aires',
+                 'CONFIRMED', 'Clase teórica de Bases de Datos II — Transacciones ACID',
+                 'Aprobada para dictado regular de cátedra', 'admin', CURRENT_TIMESTAMP,
+                 NULL, NULL, NULL,
+                 'prof.martinez', CURRENT_TIMESTAMP, 'admin', CURRENT_TIMESTAMP),
+                (7, 9, 12,
+                 ((CURRENT_DATE + 1)::timestamp + TIME '11:00:00') AT TIME ZONE 'America/Argentina/Buenos_Aires',
+                 ((CURRENT_DATE + 1)::timestamp + TIME '12:00:00') AT TIME ZONE 'America/Argentina/Buenos_Aires',
+                 'CONFIRMED', 'Taller práctico de Machine Learning y evaluación de modelos',
+                 'Confirmada con equipamiento GPU disponible', 'coord.academico', CURRENT_TIMESTAMP,
+                 NULL, NULL, NULL,
+                 'prof.gomez', CURRENT_TIMESTAMP, 'coord.academico', CURRENT_TIMESTAMP),
+                (8, 10, 14,
+                 ((CURRENT_DATE + 1)::timestamp + TIME '16:00:00') AT TIME ZONE 'America/Argentina/Buenos_Aires',
+                 ((CURRENT_DATE + 1)::timestamp + TIME '17:00:00') AT TIME ZONE 'America/Argentina/Buenos_Aires',
+                 'CONFIRMED', 'Preparación de defensa grupal de Arquitectura de Software',
+                 'Reserva estudiantil aprobada', 'admin', CURRENT_TIMESTAMP,
+                 NULL, NULL, NULL,
+                 'est.rodriguez', CURRENT_TIMESTAMP, 'admin', CURRENT_TIMESTAMP),
+                (9, 2, 15,
+                 ((CURRENT_DATE + 2)::timestamp + TIME '10:00:00') AT TIME ZONE 'America/Argentina/Buenos_Aires',
+                 ((CURRENT_DATE + 2)::timestamp + TIME '11:00:00') AT TIME ZONE 'America/Argentina/Buenos_Aires',
+                 'PENDING', 'Reunión de coordinación de trabajo práctico integrador',
+                 NULL, NULL, NULL,
+                 NULL, NULL, NULL,
+                 'est.lopez', CURRENT_TIMESTAMP, 'est.lopez', CURRENT_TIMESTAMP),
+                (10, 7, 13,
+                 ((CURRENT_DATE + 1)::timestamp + TIME '15:00:00') AT TIME ZONE 'America/Argentina/Buenos_Aires',
+                 ((CURRENT_DATE + 1)::timestamp + TIME '16:00:00') AT TIME ZONE 'America/Argentina/Buenos_Aires',
+                 'PENDING', 'Clase de repaso de Redes de Computadoras (solicitud superpuesta #1)',
+                 NULL, NULL, NULL,
+                 NULL, NULL, NULL,
+                 'prof.silva', CURRENT_TIMESTAMP, 'prof.silva', CURRENT_TIMESTAMP),
+                (11, 7, 16,
+                 ((CURRENT_DATE + 1)::timestamp + TIME '15:00:00') AT TIME ZONE 'America/Argentina/Buenos_Aires',
+                 ((CURRENT_DATE + 1)::timestamp + TIME '16:00:00') AT TIME ZONE 'America/Argentina/Buenos_Aires',
+                 'PENDING', 'Taller estudiantil de Docker y CI/CD (solicitud superpuesta #2)',
+                 NULL, NULL, NULL,
+                 NULL, NULL, NULL,
+                 'est.perez', CURRENT_TIMESTAMP, 'est.perez', CURRENT_TIMESTAMP),
+                (12, 11, 12,
+                 ((CURRENT_DATE + 3)::timestamp + TIME '18:00:00') AT TIME ZONE 'America/Argentina/Buenos_Aires',
+                 ((CURRENT_DATE + 3)::timestamp + TIME '19:00:00') AT TIME ZONE 'America/Argentina/Buenos_Aires',
+                 'PENDING', 'Charla abierta de Seguridad en Aplicaciones Web (OWASP)',
+                 NULL, NULL, NULL,
+                 NULL, NULL, NULL,
+                 'prof.gomez', CURRENT_TIMESTAMP, 'prof.gomez', CURRENT_TIMESTAMP),
+                (13, 1, 17,
+                 ((CURRENT_DATE + 2)::timestamp + TIME '14:00:00') AT TIME ZONE 'America/Argentina/Buenos_Aires',
+                 ((CURRENT_DATE + 2)::timestamp + TIME '15:00:00') AT TIME ZONE 'America/Argentina/Buenos_Aires',
+                 'REJECTED', 'Ensayo general de presentación estudiantil',
+                 'Aula reservada para mesa de examen institucional', 'coord.academico', CURRENT_TIMESTAMP,
+                 NULL, NULL, NULL,
+                 'est.morales', CURRENT_TIMESTAMP, 'coord.academico', CURRENT_TIMESTAMP),
+                (14, 4, 14,
+                 ((CURRENT_DATE + 3)::timestamp + TIME '10:00:00') AT TIME ZONE 'America/Argentina/Buenos_Aires',
+                 ((CURRENT_DATE + 3)::timestamp + TIME '11:00:00') AT TIME ZONE 'America/Argentina/Buenos_Aires',
+                 'CANCELLED', 'Sesión de estudio de Sistemas Operativos',
+                 NULL, NULL, NULL,
+                 'Cambio de horario del grupo de estudio', 'est.rodriguez', CURRENT_TIMESTAMP,
+                 'est.rodriguez', CURRENT_TIMESTAMP, 'est.rodriguez', CURRENT_TIMESTAMP),
+                (15, 1, 11,
+                 ((CURRENT_DATE - 2)::timestamp + TIME '10:00:00') AT TIME ZONE 'America/Argentina/Buenos_Aires',
+                 ((CURRENT_DATE - 2)::timestamp + TIME '11:00:00') AT TIME ZONE 'America/Argentina/Buenos_Aires',
+                 'COMPLETED', 'Clase inaugural de Ingeniería de Software Aplicada',
+                 'Aprobada según cronograma', 'admin', CURRENT_TIMESTAMP - INTERVAL '3 days',
+                 NULL, NULL, NULL,
+                 'prof.martinez', CURRENT_TIMESTAMP - INTERVAL '4 days', 'admin', CURRENT_TIMESTAMP - INTERVAL '2 days')
+            ON CONFLICT (id) DO NOTHING;
+        </sql>
+    </changeSet>
+</databaseChangeLog>
