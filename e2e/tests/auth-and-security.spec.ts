@@ -10,25 +10,23 @@ test.describe('Autenticación, RBAC y Anti-IDOR (E2E-01, E2E-07, E2E-08)', () =>
 
     // Intento con credenciales inválidas muestra alerta de error
     await loginPage.goto();
-    await page.getByLabel('Usuario').fill('student');
-    await page.getByLabel('Contraseña').fill('clave-incorrecta');
-    await page.getByRole('button', { name: 'Iniciar sesión' }).click();
-    await expect(page.locator('[data-cy="loginError"]')).toBeVisible();
+    await loginPage.fillCredentialsAndSubmit('student', 'clave-incorrecta');
+    await expect(loginPage.loginErrorAlert()).toBeVisible();
 
     // Inicio de sesión válido como estudiante
     await loginPage.login(E2E_USERS.student);
-    await expect(page.locator('#home-logged-message')).toContainText(E2E_USERS.student.username);
-    await expect(page.getByRole('link', { name: 'Ir a Espacios' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Ver mis reservas' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Administrar espacios' })).toHaveCount(0);
+    await expect(page.getByTestId('homeLoggedMessage')).toContainText(E2E_USERS.student.username);
+    await expect(page.getByTestId('homeSpacesLink')).toBeVisible();
+    await expect(page.getByTestId('homeMyReservationsLink')).toBeVisible();
+    await expect(page.getByTestId('homeAdminSpacesLink')).toHaveCount(0);
 
     await loginPage.logout();
 
     // Inicio de sesión válido como administrador muestra accesos de administración
     await loginPage.login(E2E_USERS.admin);
-    await expect(page.locator('#home-logged-message')).toContainText(E2E_USERS.admin.username);
-    await expect(page.getByRole('link', { name: 'Administrar espacios' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Gestionar reservas' })).toBeVisible();
+    await expect(page.getByTestId('homeLoggedMessage')).toContainText(E2E_USERS.admin.username);
+    await expect(page.getByTestId('homeAdminSpacesLink')).toBeVisible();
+    await expect(page.getByTestId('homeAdminReservationsLink')).toBeVisible();
   });
 
   test('E2E-07 — Estudiante intenta acceder a rutas administrativas y es bloqueado', async ({ page, request }) => {
@@ -36,8 +34,8 @@ test.describe('Autenticación, RBAC y Anti-IDOR (E2E-01, E2E-07, E2E-08)', () =>
     await loginPage.login(E2E_USERS.student);
 
     // No se muestran accesos administrativos en el menú ni en Home
-    await expect(page.getByRole('link', { name: 'Administrar espacios' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Gestionar reservas' })).toHaveCount(0);
+    await expect(page.getByTestId('homeAdminSpacesLink')).toHaveCount(0);
+    await expect(page.getByTestId('homeAdminReservationsLink')).toHaveCount(0);
 
     // Navegación directa a rutas administrativas redirige a /accessdenied
     for (const adminPath of ['/admin/spaces', '/admin/reservations', '/admin/user-management']) {

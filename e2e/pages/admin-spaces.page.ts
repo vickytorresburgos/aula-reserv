@@ -5,34 +5,46 @@ export class AdminSpacesPage {
 
   async goto(): Promise<void> {
     await this.page.goto('/admin/spaces');
-    await expect(this.page.getByRole('heading', { name: 'Gestión de espacios' })).toBeVisible();
+    await expect(this.page.getByTestId('adminSpacesHeading')).toBeVisible();
   }
 
   async createSpace(input: {
     code: string;
     name: string;
-    typeLabel: 'Aula' | 'Laboratorio' | 'Sala de estudio' | 'Auditorio';
+    type: 'CLASSROOM' | 'LABORATORY' | 'STUDY_ROOM' | 'AUDITORIUM';
     capacity: number;
     location: string;
     professorOnly?: boolean;
   }): Promise<void> {
-    await this.page.getByLabel('Código único').fill(input.code);
-    await this.page.getByLabel('Nombre').fill(input.name);
-    await this.page.getByLabel('Tipo').selectOption({ label: input.typeLabel });
-    await this.page.getByLabel('Capacidad').fill(String(input.capacity));
-    await this.page.getByLabel('Ubicación').fill(input.location);
+    await this.page.getByTestId('spaceCodeInput').fill(input.code);
+    await this.page.getByTestId('spaceNameInput').fill(input.name);
+    await this.page.getByTestId('spaceTypeInput').selectOption(input.type);
+    await this.page.getByTestId('spaceCapacityInput').fill(String(input.capacity));
+    await this.page.getByTestId('spaceLocationInput').fill(input.location);
     if (input.professorOnly) {
-      await this.page.getByLabel('Restringido a docentes y administradores').check();
+      await this.page.getByTestId('spaceTeacherOnlyInput').check();
     }
-    await this.page.getByRole('button', { name: 'Crear espacio' }).click();
-    await expect(this.page.locator('[data-cy="adminSpacesSuccessAlert"]')).toBeVisible();
+    await this.page.getByTestId('saveSpaceBtn').click();
+    await expect(this.page.getByTestId('adminSpacesSuccessAlert')).toBeVisible();
   }
 
   spaceRow(code: string): Locator {
-    return this.page.locator(`[data-cy="adminSpaceRow-${code}"]`);
+    return this.page.getByTestId(`adminSpaceRow-${code}`);
   }
 
   saveButton(): Locator {
-    return this.page.locator('[data-cy="saveSpaceBtn"]');
+    return this.page.getByTestId('saveSpaceBtn');
+  }
+
+  editButton(code: string): Locator {
+    return this.page.getByTestId(`editSpaceBtn-${code}`);
+  }
+
+  setMaintenanceButton(code: string): Locator {
+    return this.page.getByTestId(`setMaintenanceBtn-${code}`);
+  }
+
+  deleteButton(code: string): Locator {
+    return this.page.getByTestId(`deleteSpaceBtn-${code}`);
   }
 }

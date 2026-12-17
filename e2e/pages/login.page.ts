@@ -1,4 +1,4 @@
-import { Page, expect } from '@playwright/test';
+import { Locator, Page, expect } from '@playwright/test';
 
 import { RoleCredentials } from '../fixtures/test-data';
 
@@ -7,20 +7,28 @@ export class LoginPage {
 
   async goto(): Promise<void> {
     await this.page.goto('/login');
-    await expect(this.page.getByLabel('Usuario')).toBeVisible();
+    await expect(this.page.getByTestId('username')).toBeVisible();
+  }
+
+  async fillCredentialsAndSubmit(username: string, password: string): Promise<void> {
+    await this.page.getByTestId('username').fill(username);
+    await this.page.getByTestId('password').fill(password);
+    await this.page.getByTestId('submit').click();
   }
 
   async login(creds: RoleCredentials): Promise<void> {
     await this.goto();
-    await this.page.getByLabel('Usuario').fill(creds.username);
-    await this.page.getByLabel('Contraseña').fill(creds.password);
-    await this.page.getByRole('button', { name: 'Iniciar sesión' }).click();
-    await expect(this.page.locator('#home-logged-message')).toBeVisible();
+    await this.fillCredentialsAndSubmit(creds.username, creds.password);
+    await expect(this.page.getByTestId('homeLoggedMessage')).toBeVisible();
   }
 
   async logout(): Promise<void> {
-    await this.page.locator('[data-cy="accountMenu"]').click();
-    await this.page.locator('[data-cy="logout"]').click();
-    await expect(this.page.getByRole('link', { name: /Crea una cuenta/i })).toBeVisible();
+    await this.page.getByTestId('accountMenu').click();
+    await this.page.getByTestId('logout').click();
+    await expect(this.page.getByTestId('homeRegisterLink')).toBeVisible();
+  }
+
+  loginErrorAlert(): Locator {
+    return this.page.getByTestId('loginError');
   }
 }

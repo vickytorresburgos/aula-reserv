@@ -8,7 +8,12 @@
 
       @if (account(); as accountRef) {
         <div class="alert alert-success" role="status">
-          <span id="home-logged-message" jhiTranslate="home.logged.message" [translateValues]="{ username: accountRef.login }">
+          <span
+            id="home-logged-message"
+            data-cy="homeLoggedMessage"
+            jhiTranslate="home.logged.message"
+            [translateValues]="{ username: accountRef.login }"
+          >
             Está conectado como &quot;{{ accountRef.login }}&quot;.
           </span>
         </div>

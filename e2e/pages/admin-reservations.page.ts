@@ -5,34 +5,38 @@ export class AdminReservationsPage {
 
   async goto(): Promise<void> {
     await this.page.goto('/admin/reservations');
-    await expect(this.page.getByRole('heading', { name: 'Gestión global de reservas' })).toBeVisible();
+    await expect(this.page.getByTestId('adminReservationsHeading')).toBeVisible();
   }
 
-  async selectStatusFilter(label: string): Promise<void> {
-    await this.page.getByLabel('Filtrar por estado').selectOption({ label });
+  async selectStatusFilter(status: '' | 'PENDING' | 'CONFIRMED' | 'REJECTED' | 'CANCELLED' | 'COMPLETED'): Promise<void> {
+    await this.page.getByTestId('adminReservationsStatusFilter').selectOption(status);
   }
 
   row(id: number): Locator {
-    return this.page.locator(`[data-cy="adminReservationRow-${id}"]`);
+    return this.page.getByTestId(`adminReservationRow-${id}`);
+  }
+
+  statusBadge(id: number): Locator {
+    return this.page.getByTestId(`adminReservationStatus-${id}`);
   }
 
   approveButton(id: number): Locator {
-    return this.page.locator(`[data-cy="approveReservationBtn-${id}"]`);
+    return this.page.getByTestId(`approveReservationBtn-${id}`);
   }
 
   rejectButton(id: number): Locator {
-    return this.page.locator(`[data-cy="rejectReservationBtn-${id}"]`);
+    return this.page.getByTestId(`rejectReservationBtn-${id}`);
   }
 
   cancelButton(id: number): Locator {
-    return this.page.locator(`[data-cy="adminCancelReservationBtn-${id}"]`);
+    return this.page.getByTestId(`adminCancelReservationBtn-${id}`);
   }
 
   successAlert(): Locator {
-    return this.page.locator('[data-cy="adminReservationsSuccessAlert"]');
+    return this.page.getByTestId('adminReservationsSuccessAlert');
   }
 
   errorAlert(): Locator {
-    return this.page.locator('[data-cy="adminReservationsErrorAlert"]');
+    return this.page.getByTestId('adminReservationsErrorAlert');
   }
 }

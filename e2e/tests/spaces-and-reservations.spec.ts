@@ -21,7 +21,7 @@ test.describe('Flujo completo de espacios y reservas (E2E-02 a E2E-06)', () => {
     await adminSpacesPage.createSpace({
       code,
       name,
-      typeLabel: 'Aula',
+      type: 'CLASSROOM',
       capacity: 45,
       location: 'Edificio Norte - Piso 2',
     });
@@ -115,20 +115,18 @@ test.describe('Flujo completo de espacios y reservas (E2E-02 a E2E-06)', () => {
       await expect(adminReservationsPage.successAlert()).toContainText(`#${pendingReservation.id}`);
 
       // Verificar estado Confirmada en el filtro administrativo
-      await adminReservationsPage.selectStatusFilter('Confirmada');
+      await adminReservationsPage.selectStatusFilter('CONFIRMED');
       await expect(adminReservationsPage.row(pendingReservation.id)).toBeVisible();
-      await expect(page.locator(`[data-cy="adminReservationStatus-${pendingReservation.id}"]`)).toHaveText('Confirmada');
+      await expect(adminReservationsPage.statusBadge(pendingReservation.id)).toHaveText('Confirmada');
 
       // Verificar en el mapa de disponibilidad que 14:00-15:00 y 15:00-16:00 figuran ocupados y 16:00-17:00 libre
       await spacesPage.goto();
       await spacesPage.filterBySearch(code);
       await spacesPage.openSpacePanel(code);
-      const dateInput = page.getByLabel('Fecha');
-      await dateInput.fill(bookingDate);
-      await dateInput.dispatchEvent('change');
-      await expect(page.locator('[data-cy="slot-14"]')).toContainText('Ocupado');
-      await expect(page.locator('[data-cy="slot-15"]')).toContainText('Ocupado');
-      await expect(page.locator('[data-cy="slot-16"]')).toContainText('Libre');
+      await spacesPage.selectReservationDate(bookingDate);
+      await expect(spacesPage.slotBadge(14)).toContainText('Ocupado');
+      await expect(spacesPage.slotBadge(15)).toContainText('Ocupado');
+      await expect(spacesPage.slotBadge(16)).toContainText('Libre');
     } finally {
       await api.cancelReservationIfActiveAsAdmin(pendingReservation.id);
     }
@@ -178,7 +176,7 @@ test.describe('Flujo completo de espacios y reservas (E2E-02 a E2E-06)', () => {
       await adminReservationsPage.approveButton(res2.id).click();
       await expect(adminReservationsPage.errorAlert()).toBeVisible();
       await expect(adminReservationsPage.errorAlert()).toContainText('Conflicto de disponibilidad');
-      await expect(page.locator(`[data-cy="adminReservationStatus-${res2.id}"]`)).toHaveText('Pendiente');
+      await expect(adminReservationsPage.statusBadge(res2.id)).toHaveText('Pendiente');
     } finally {
       await api.cancelReservationIfActiveAsAdmin(res1.id);
       await api.cancelReservationIfActiveAsAdmin(res2.id);
