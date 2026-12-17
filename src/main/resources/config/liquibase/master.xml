@@ -17,6 +17,7 @@
     <include file="config/liquibase/changelog/20261209000200_added_entity_Reservation.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261209000300_update_reservation_exclusion_confirmed_only.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261212000100_seed_dev_demo_data.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261212000200_seed_dev_extended_demo.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-changelog - JHipster will add liquibase changelogs here -->
     <!-- jhipster-needle-liquibase-add-constraints-changelog - JHipster will add liquibase constraints changelogs here -->
     <!-- jhipster-needle-liquibase-add-incremental-changelog - JHipster will add incremental liquibase changelogs here -->

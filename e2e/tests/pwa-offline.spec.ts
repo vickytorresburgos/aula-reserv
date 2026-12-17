@@ -79,13 +79,13 @@ test.describe('Capacidades PWA y seguridad offline sobre build de producción (E
 
       // 3. Simular pérdida real de conexión y recargar la PWA completamente offline
       await context.setOffline(true);
-      await expect(page.locator('[data-cy="offlineBanner"]')).toBeVisible();
-      await expect(page.locator('[data-cy="connectionStatusBadge"]')).toHaveText('Sin conexión');
+      await expect(page.getByTestId('offlineBanner')).toBeVisible();
+      await expect(page.getByTestId('connectionStatusBadge')).toHaveText('Sin conexión');
 
       await page.reload({ waitUntil: 'domcontentloaded' });
 
       // 4. Comprobar App Shell offline, catálogo previamente descargado, última actualización y filtrado local
-      await expect(page.locator('[data-cy="offlineBanner"]')).toBeVisible();
+      await expect(page.getByTestId('offlineBanner')).toBeVisible();
       await expect(spacesPage.offlineCatalogNotice()).toBeVisible();
       await expect(spacesPage.lastUpdatedIndicator()).toBeVisible();
       await expect(spacesPage.spaceCard(code)).toBeVisible();
@@ -140,7 +140,7 @@ test.describe('Capacidades PWA y seguridad offline sobre build de producción (E
       await spacesPage.goto();
       await spacesPage.openSpacePanel(code);
       await context.setOffline(true);
-      await expect(page.locator('[data-cy="offlineBanner"]')).toBeVisible();
+      await expect(page.getByTestId('offlineBanner')).toBeVisible();
       await expect(spacesPage.submitReservationButton()).toBeDisabled();
 
       // B. Cancelación propia deshabilitada offline en /reservations/my
@@ -165,9 +165,9 @@ test.describe('Capacidades PWA y seguridad offline sobre build de producción (E
       await expect(adminSpacesPage.spaceRow(code)).toBeVisible();
       await context.setOffline(true);
       await expect(adminSpacesPage.saveButton()).toBeDisabled();
-      await expect(page.locator(`[data-cy="editSpaceBtn-${code}"]`)).toBeDisabled();
-      await expect(page.locator(`[data-cy="setMaintenanceBtn-${code}"]`)).toBeDisabled();
-      await expect(page.locator(`[data-cy="deleteSpaceBtn-${code}"]`)).toBeDisabled();
+      await expect(adminSpacesPage.editButton(code)).toBeDisabled();
+      await expect(adminSpacesPage.setMaintenanceButton(code)).toBeDisabled();
+      await expect(adminSpacesPage.deleteButton(code)).toBeDisabled();
     } finally {
       await context.setOffline(false);
       await api.cancelReservationIfActiveAsAdmin(reservation.id);

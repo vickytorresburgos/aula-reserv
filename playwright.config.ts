@@ -17,6 +17,7 @@ export default defineConfig({
   reporter: [['list'], ['html', { outputFolder: 'target/playwright-report', open: 'never' }]],
   use: {
     baseURL,
+    testIdAttribute: 'data-cy',
     locale: 'es-AR',
     timezoneId: 'America/Argentina/Buenos_Aires',
     serviceWorkers: 'allow',

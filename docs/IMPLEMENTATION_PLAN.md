@@ -80,7 +80,7 @@ flowchart LR
 
 ### Fase 5 — Suite E2E Playwright, Hardening de Seguridad y Auditoría Twelve-Factor (Completada)
 
-- **Estado**: **Completada y verificada** (Playwright E2E **10/10 en verde** sobre Chromium contra build de producción PWA `prod,e2e` y PostgreSQL 17.4 aislado en `tmpfs`, con reporte HTML y captura de traces/screenshots ante fallos; auditorías finales de `docs/SECURITY.md` y `docs/TWELVE_FACTORS.md` respaldadas por evidencia real en código).
+- **Estado**: **Completada y verificada** (Playwright E2E **10/10 en verde** sobre Chromium contra build de producción PWA `prod,e2e` y PostgreSQL 17.4 aislado en `tmpfs`, con Page Objects estandarizados 100% sobre el atributo propio `data-cy` vía `testIdAttribute: 'data-cy'` + `getByTestId(...)`, reporte HTML y captura de traces/screenshots ante fallos; auditorías finales de `docs/SECURITY.md` y `docs/TWELVE_FACTORS.md` respaldadas por evidencia real en código).
 - **Objetivo**: Validar el sistema de punta a punta como lo experimenta el usuario final y endurecer configuración operativa.
 - **Actividades realizadas**:
   1. ✅ Configurados `@playwright/test` (`1.56.1`), `playwright.config.ts` (proyecto Chromium, `webServer` automático vía `e2e/start-e2e-server.sh`, soporte de ejecución directa de JAR inmutable vía `E2E_JAR_PATH`, reporte HTML y traces/screenshots/video ante fallo), entorno PostgreSQL E2E aislado (`src/main/docker/postgresql-e2e.yml`, `application-e2e.yml`), Page Object Model (`e2e/pages/*`) y helpers de aislamiento (`e2e/fixtures/test-data.ts`).
